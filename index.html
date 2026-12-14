@@ -201,7 +201,7 @@ async function enablePush(){
 function vPush(){
   const ios=/iPhone|iPad/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   const perm=typeof Notification!=='undefined'?Notification.permission:'unsupported';
-  return `<div class="card"><h3>Erinnerungen</h3><p class="mut small" style="margin:6px 0 10px">Morgens um 8 Uhr und abends um 21 Uhr an die Supplemente. Um 18 Uhr: „Heute schon trainiert?“. Hast du schon trainiert, bekommst du stattdessen ein Lob.</p>
+  return `<div class="card"><h3>Erinnerungen</h3><p class="mut small" style="margin:6px 0 10px">Morgens um 7 Uhr und abends um 20 Uhr an die Supplemente. Mittags um 13 Uhr: „Heute schon trainiert?“. Hast du schon trainiert, bekommst du stattdessen ein Lob.</p>
   ${ios&&!standalone?'<p class="small" style="color:var(--bad)">Auf dem iPhone gehen Benachrichtigungen nur, wenn die App über „Zum Home-Bildschirm“ installiert ist und von dort geöffnet wird.</p>':''}
   ${pushInfo==='denied'||perm==='denied'?'<p class="small" style="color:var(--bad)">Benachrichtigungen sind blockiert. Erlaube sie in den iPhone-Einstellungen unter Mitteilungen › Fitness.</p>':''}
   ${pushInfo==='nosupport'?'<p class="small" style="color:var(--bad)">Dieses Gerät oder dieser Browser kann keine Benachrichtigungen empfangen.</p>':''}
