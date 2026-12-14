@@ -97,6 +97,12 @@ details summary::-webkit-details-marker{display:none}
 #intro video{width:100%;height:100%;object-fit:cover;display:block}
 #intro button{position:absolute;bottom:calc(var(--sab) + 22px);background:#0009;color:#fff;border:1px solid #fff5;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #skip{right:18px}#snd{left:18px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
+.cal .wd{font-size:12px;color:var(--mut);text-align:center;padding:2px 0}
+.cal button{min-height:52px;padding:6px 2px 4px;border-radius:10px;background:var(--deep);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:15px;font-weight:600}
+.cal button.o{opacity:.25}.cal button.t{outline:2px solid var(--ink);outline-offset:-2px}.cal button.s{background:var(--acc);color:#fff}
+.cal .mk{display:flex;gap:3px;height:7px}.cal .mk i{width:7px;height:7px;border-radius:50%}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:10px}.lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 </style>
 </head>
 <body>
@@ -157,7 +163,8 @@ const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+
 const fromDk=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getTime()};
 const weekStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
 const prevWeek=ws=>weekStart(ws-3*864e5);
-let view='train',progEx=null,progTab='kraft',restEnd=0,foodDay=dk(Date.now()),pickFor=null,chartPts=[],askCb=null;
+let calM=null,calDay=null;
+let view='train',progEx=null,progTab='cal',restEnd=0,foodDay=dk(Date.now()),pickFor=null,chartPts=[],askCb=null;
 
 function go(v){view=v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();scrollTo(0,0)}
 function render(){
@@ -386,8 +393,9 @@ function vFood(){
 function exUsed(){const m=new Map();S.w.forEach(w=>w.items.forEach(it=>m.set(it.ex,(m.get(it.ex)||0)+1)));return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 function series(id){return S.w.map(w=>{const it=w.items.find(i=>i.ex===id);if(!it)return null;let best=0,top=0,v=0;it.sets.forEach(s=>{best=Math.max(best,e1rm(num(s.kg),num(s.r)));top=Math.max(top,num(s.kg));v+=num(s.kg)*num(s.r)});return {t:w.start,best,top,v,reps:Math.max(...it.sets.map(s=>num(s.r)))}}).filter(Boolean)}
 function vProg(){
-  const seg=`<div class="seg">${[['kraft','Kraft'],['hist','Verlauf'],['bw','Gewicht']].map(([k,l])=>`<button class="${progTab===k?'on':''}" data-a="ptab" data-k="${k}">${l}</button>`).join('')}</div>`;
+  const seg=`<div class="seg">${[['cal','Kalender'],['kraft','Kraft'],['hist','Verlauf'],['bw','Gewicht']].map(([k,l])=>`<button class="${progTab===k?'on':''}" data-a="ptab" data-k="${k}">${l}</button>`).join('')}</div>`;
   chartPts=[];
+  if(progTab==='cal')return seg+vCal();
   if(progTab==='hist')return seg+vHist();
   if(progTab==='bw')return seg+vBw();
   const used=exUsed();
@@ -400,6 +408,30 @@ function vProg(){
   <div class="card"><h3>${bw?'Wiederholungen':'Kraftverlauf'}</h3><svg class="chart" id="chart"></svg></div>
   <div class="stats"><div class="stat"><b>${s.length}</b><span>Einheiten</span></div><div class="stat"><b>${bw?'–':fmtN(Math.max(...s.map(x=>x.top)))}</b><span>Max. kg</span></div><div class="stat"><b>${(s.reduce((a,x)=>a+x.v,0)/1000).toLocaleString('de-DE',{maximumFractionDigits:1})}</b><span>Tonnen gesamt</span></div></div>
   <p class="mut small">Maximum geschätzt nach Epley: Gewicht × (1 + Wdh./30).</p>`;
+}
+function vCal(){
+  const today=dk(Date.now());
+  if(!calDay)calDay=today;
+  if(!calM){const d=new Date();calM=new Date(d.getFullYear(),d.getMonth(),1).getTime()}
+  const m0=new Date(calM),y=m0.getFullYear(),mo=m0.getMonth();
+  const start=new Date(y,mo,1-((m0.getDay()+6)%7));
+  const trainDays=new Map();S.w.forEach(w=>{const k=dk(w.start);trainDays.set(k,(trainDays.get(k)||[]).concat(w))});
+  const kc=k=>(S.food[k]||[]).reduce((a,f)=>a+num(f.k),0);
+  const cells=[];for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);if(i>=35&&d.getMonth()!==mo)break;cells.push(d)}
+  const mt=S.w.filter(w=>{const d=new Date(w.start);return d.getFullYear()===y&&d.getMonth()===mo}).length;
+  const cellH=cells.map(d=>{const k=dk(d.getTime()),t=trainDays.has(k),c=kc(k);
+    return `<button class="${d.getMonth()!==mo?'o':''} ${k===calDay?'s':''} ${k===today&&k!==calDay?'t':''}" data-a="cday" data-k="${k}" aria-label="${d.toLocaleDateString('de-DE')}">${d.getDate()}<span class="mk">${t?'<i style="background:'+(k===calDay?'#fff':'var(--acc)')+'"></i>':''}${c?`<i style="background:${c<=S.kcal?'var(--ok)':'#ff7a7a'}"></i>`:''}</span></button>`}).join('');
+  const ws=trainDays.get(calDay)||[],fl=S.food[calDay]||[],k=kc(calDay),p=fl.reduce((a,f)=>a+num(f.p),0),bw=S.bw.find(x=>dk(x.t)===calDay);
+  return `<div class="card"><div class="row sp"><button class="sm ghost" data-a="cmon" data-n="-1" aria-label="Vorheriger Monat">‹</button><div style="text-align:center"><h3>${m0.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</h3><span class="mut small">${mt} ${mt===1?'Training':'Trainings'}</span></div><button class="sm ghost" data-a="cmon" data-n="1" aria-label="Nächster Monat">›</button></div>
+  <div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span class="wd">${x}</span>`).join('')}${cellH}</div>
+  <div class="lg"><span><i style="background:var(--acc)"></i>Training</span><span><i style="background:var(--ok)"></i>Kalorien im Ziel</span><span><i style="background:#ff7a7a"></i>über dem Ziel</span></div></div>
+  <h2 style="margin:6px 0 12px">${calDay===today?'Heute':esc(new Date(fromDk(calDay)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}</h2>
+  <div class="card"><div class="row sp"><h3>Training</h3>${ws.length?`<span class="tag" style="color:var(--acc);border-color:var(--acc)">trainiert</span>`:'<span class="tag">kein Training</span>'}</div>
+  ${ws.map(w=>`<div style="margin-top:10px"><b>${esc(w.name)}</b> <span class="mut small">${dur((w.end||w.start)-w.start)} · ${fmtN(vol(w))} kg</span><ul class="list">${w.items.map(it=>`<li><span>${esc(exN(it.ex))}</span><span class="mut small" style="text-align:right">${it.sets.map(s=>esc(s.kg)+'×'+esc(s.r)).join(', ')}</span></li>`).join('')}</ul></div>`).join('')}</div>
+  <div class="card"><div class="row sp"><h3>Ernährung</h3>${fl.length?`<span class="tag" style="color:${k<=S.kcal?'var(--ok)':'#ff7a7a'}">${fmtN(k)} / ${fmtN(S.kcal)} kcal</span>`:''}</div>
+  ${fl.length?`<div class="meter"><i style="width:${Math.min(100,k/S.kcal*100)}%;background:${k<=S.kcal?'var(--ok)':'#ff7a7a'}"></i></div><ul class="list" style="margin-top:6px">${fl.map(f=>`<li><span>${esc(f.n)}</span><span class="mut small">${esc(f.k)} kcal${num(f.p)?' · '+esc(f.p)+' g':''}</span></li>`).join('')}</ul><p class="mut small">Protein gesamt: ${fmtN(p)} g</p>`:'<p class="mut">Nichts eingetragen.</p>'}
+  <button class="sm" data-a="cfood">${fl.length?'Bearbeiten':'Für diesen Tag eintragen'}</button></div>
+  ${bw?`<div class="card row sp"><h3>Körpergewicht</h3><b>${esc(bw.kg)} kg</b></div>`:''}`;
 }
 function vHist(){
   if(!S.w.length)return '<div class="empty"><h3>Noch keine Trainings</h3><p>Dein erstes beendetes Training erscheint hier.</p></div>';
@@ -516,6 +548,9 @@ document.addEventListener('click',e=>{
     export:async()=>{const t=JSON.stringify(Object.assign({},S,{cur:null,aiKey:'',aiModel:''}));try{await navigator.clipboard.writeText(t);$('#bk').innerHTML='<p style="color:var(--ok)">Sicherung kopiert. Füge sie z. B. in eine Notiz ein.</p>'}catch(err){$('#bk').innerHTML='<p class="small mut">Kopieren nicht möglich. Markiere den Text unten und kopiere ihn selbst:</p><textarea rows="5" readonly></textarea>';$('#bk textarea').value=t}},
     import:()=>{$('#bk').innerHTML='<textarea id="imp" rows="5" placeholder="Sicherung hier einfügen" aria-label="Sicherung" style="margin-top:10px"></textarea><button class="sm pri" data-a="doimp" style="margin-top:8px">Wiederherstellen</button>'},
     doimp:()=>{try{const d=JSON.parse($('#imp').value);if(!Array.isArray(d.ex)||!Array.isArray(d.w))throw 0;ask('Aktuelle Daten durch die Sicherung ersetzen?','Ersetzen',()=>{S=Object.assign(BASE(),d,{cur:S.cur,aiKey:S.aiKey,aiModel:S.aiModel});save();render()})}catch(err){$('#bk').insertAdjacentHTML('beforeend','<p class="del small">Das sieht nicht wie eine gültige Sicherung aus.</p>')}},
+    cday:()=>{calDay=b.dataset.k;render();const h=document.querySelector('main h2');h&&h.scrollIntoView({behavior:'smooth',block:'start'})},
+    cmon:()=>{const d=new Date(calM);calM=new Date(d.getFullYear(),d.getMonth()+ +b.dataset.n,1).getTime();render()},
+    cfood:()=>{foodDay=calDay>dk(Date.now())?dk(Date.now()):calDay;go('food')},
     intro:()=>{S.intro=S.intro===false;save();render()},
     keyhelp:()=>keyHelp(),
     newexq:()=>{const n=$('#q').value.trim();if(!n)return;const e={id:'c'+uid(),n,g:'Eigene',c:1};S.ex.push(e);addEx(e.id)},
