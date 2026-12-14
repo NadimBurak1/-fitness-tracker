@@ -92,9 +92,15 @@ details summary::-webkit-details-marker{display:none}
 .pl input{text-align:center;padding:6px 2px;min-height:40px}
 .x{width:40px;height:40px;min-height:40px;padding:0;background:none;color:#ff7a7a;font-size:20px}
 @media(max-width:400px){.ringwrap{grid-template-columns:120px minmax(0,1fr)}.ring{width:120px;height:120px}.ring svg{width:120px;height:120px}}
+#intro{position:fixed;inset:0;z-index:50;background:#000;transition:opacity .45s}
+#intro.out{opacity:0;pointer-events:none}
+#intro video{width:100%;height:100%;object-fit:cover;display:block}
+#intro button{position:absolute;bottom:calc(var(--sab) + 22px);background:#0009;color:#fff;border:1px solid #fff5;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#skip{right:18px}#snd{left:18px}
 </style>
 </head>
 <body>
+<div id="intro" hidden><video id="iv" src="intro.mp4" poster="intro.jpg" muted playsinline webkit-playsinline preload="auto"></video><button id="snd" class="sm">Ton an</button><button id="skip" class="sm">Überspringen</button></div>
 <header><h2 id="ttl">Training</h2><span id="hdr"></span></header>
 <main id="app"></main>
 <div id="tm"></div>
@@ -442,6 +448,7 @@ function vMore(){
   <div class="row sp" style="margin-top:12px"><span>Protein pro Tag in g<br><span class="mut small">0 heißt kein Ziel</span></span><input id="setprot" inputmode="numeric" value="${S.prot}" style="width:120px;text-align:center" aria-label="Proteinziel"></div>
   <p class="mut small">Jede Woche, in der du dein Wochenziel schaffst, verlängert deinen Streak. Verpasst du eine Woche, beginnt er von vorn. Ränge nach Streak-Wochen: ${RANKS.slice(1).map(r=>r[1]+' '+r[0]).join(', ')}.</p></div>
   <div class="card"><h3>KI-Foto-Erkennung</h3><p class="mut small">${S.aiKey?'Eingerichtet'+(S.aiModel?' (Modell '+esc(S.aiModel)+')':'')+'. Fotografiere dein Essen unter „Ernährung“.':'Noch nicht eingerichtet. Du brauchst einen kostenlosen Schlüssel von Google.'}</p><button class="sm" data-a="keyhelp">${S.aiKey?'Schlüssel ändern':'Einrichten'}</button></div>
+  <div class="card row sp"><div><h3>Intro-Video</h3><span class="mut small">Beim Öffnen der App abspielen</span></div><button class="sm ${S.intro===false?'':'pri'}" data-a="intro">${S.intro===false?'Aus':'An'}</button></div>
   <div class="card"><h3>Pausenzeit</h3><div class="row" style="margin-top:10px">${[60,90,120,180].map(s=>`<button class="sm ${S.rest===s?'pri':''}" data-a="rest" data-s="${s}">${s} s</button>`).join('')}</div></div>
   <div class="card"><h3>Eigene Übung</h3><form id="newex" class="row" style="margin-top:10px"><input id="exn" placeholder="Name, z. B. Cable Crossover" aria-label="Name der Übung" style="flex:2 1 160px" required><select id="exg" style="flex:1 1 110px" aria-label="Muskelgruppe">${groups.map(g=>`<option>${esc(g)}</option>`).join('')}${groups.includes('Eigene')?'':'<option>Eigene</option>'}</select><button class="pri">Hinzufügen</button></form></div>
   <details class="card"><summary><div class="row sp"><h3>Alle Übungen</h3><span class="tag">${S.ex.length}</span></div></summary>${groups.map(g=>`<div class="mut small" style="margin-top:12px">${esc(g)}</div><ul class="list">${S.ex.filter(e=>e.g===g).map(e=>`<li><span>${esc(e.n)}</span>${e.c?`<button class="sm ghost del" data-a="delex" data-id="${e.id}">Löschen</button>`:''}</li>`).join('')}</ul>`).join('')}</details>
@@ -509,6 +516,7 @@ document.addEventListener('click',e=>{
     export:async()=>{const t=JSON.stringify(Object.assign({},S,{cur:null,aiKey:'',aiModel:''}));try{await navigator.clipboard.writeText(t);$('#bk').innerHTML='<p style="color:var(--ok)">Sicherung kopiert. Füge sie z. B. in eine Notiz ein.</p>'}catch(err){$('#bk').innerHTML='<p class="small mut">Kopieren nicht möglich. Markiere den Text unten und kopiere ihn selbst:</p><textarea rows="5" readonly></textarea>';$('#bk textarea').value=t}},
     import:()=>{$('#bk').innerHTML='<textarea id="imp" rows="5" placeholder="Sicherung hier einfügen" aria-label="Sicherung" style="margin-top:10px"></textarea><button class="sm pri" data-a="doimp" style="margin-top:8px">Wiederherstellen</button>'},
     doimp:()=>{try{const d=JSON.parse($('#imp').value);if(!Array.isArray(d.ex)||!Array.isArray(d.w))throw 0;ask('Aktuelle Daten durch die Sicherung ersetzen?','Ersetzen',()=>{S=Object.assign(BASE(),d,{cur:S.cur,aiKey:S.aiKey,aiModel:S.aiModel});save();render()})}catch(err){$('#bk').insertAdjacentHTML('beforeend','<p class="del small">Das sieht nicht wie eine gültige Sicherung aus.</p>')}},
+    intro:()=>{S.intro=S.intro===false;save();render()},
     keyhelp:()=>keyHelp(),
     newexq:()=>{const n=$('#q').value.trim();if(!n)return;const e={id:'c'+uid(),n,g:'Eigene',c:1};S.ex.push(e);addEx(e.id)},
     savekey:()=>{S.aiKey=$('#aikey').value.trim();S.aiModel='';save();const f=keyAfter;keyAfter=null;closeM();if(f&&S.aiKey)f();else render()},
@@ -541,6 +549,19 @@ document.addEventListener('submit',e=>{
 });
 
 render();
+{
+  const box=$('#intro'),v=$('#iv');let done=false;
+  const end=()=>{if(done)return;done=true;box.classList.add('out');setTimeout(()=>box.remove(),500);try{v.pause()}catch(e){}};
+  if(S.intro===false||location.hash==='#nointro'){box.remove()}else{
+    box.hidden=false;
+    v.addEventListener('ended',end);v.addEventListener('error',end);
+    $('#skip').addEventListener('click',end);
+    $('#snd').addEventListener('click',()=>{v.muted=!v.muted;$('#snd').textContent=v.muted?'Ton an':'Ton aus';if(!v.muted)v.play().catch(()=>{})});
+    const pr=v.play();if(pr&&pr.catch)pr.catch(end);
+    setTimeout(()=>{if(v.paused&&!v.ended)end()},4000);
+    setTimeout(end,15000);
+  }
+}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
