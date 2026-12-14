@@ -85,7 +85,8 @@ details summary::-webkit-details-marker{display:none}
 .seg button{background:none;min-height:40px;padding:6px;font-size:13px;color:var(--mut);border-radius:12px}
 .seg button.on{background:var(--ink);color:var(--on)}
 .rank{display:flex;align-items:center;gap:16px}
-.badge{width:58px;height:64px;flex:none}
+.badge,.av{display:flex;align-items:center;justify-content:center;flex:none;border-radius:50%}.badge{width:76px;height:76px}.badge img,.av img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 4px 10px #0008)}
+.card>.av{width:150px;height:150px;margin:0 auto}
 .meter{height:8px;background:#26272C;border-radius:9px;overflow:hidden;margin-top:8px}
 .meter i{display:block;height:100%;background:var(--acc);border-radius:9px}
 .ringwrap{display:grid;grid-template-columns:140px minmax(0,1fr);gap:18px;align-items:center}
@@ -127,7 +128,8 @@ details summary::-webkit-details-marker{display:none}
 .ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 4px}
 .ranks div{background:var(--deep);border-radius:16px;padding:10px 4px;text-align:center;border:2px solid transparent}
 .ranks div.lo{opacity:.45}.ranks div.cur{border-color:var(--acc)}
-.ranks svg{width:28px;height:32px;display:block;margin:0 auto 4px}
+.ranks div.lo img{filter:grayscale(1) drop-shadow(0 4px 10px #0008)}
+.ranks .av{width:56px;height:56px;margin:0 auto 4px}
 .ranks b{display:block;font-size:12px}.ranks small{font-size:11px;color:var(--mut)}
 .card button.sm:not(.pri):not(.ghost){background:#26272C}
 .ai{font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;background:var(--on);color:var(--acc)}
@@ -164,7 +166,7 @@ const LIB={
 const DEF=Object.entries(LIB).flatMap(([g,l])=>l.map(x=>{const [n,a]=x.split('|');return [n,g,a||'']}));
 const RENAME={'Bankdrücken':'Bankdrücken Langhantel','Schrägbankdrücken':'Schrägbankdrücken Langhantel','Butterfly':'Butterfly Maschine','Kniebeugen':'Kniebeugen Langhantel','Beinpresse':'Beinpresse 45°','Ausfallschritte':'Ausfallschritte Kurzhantel','Beinstrecker':'Beinstrecker Maschine','Beinbeuger':'Beinbeuger liegend','Wadenheben':'Wadenheben stehend','Latziehen':'Latzug breit','Kabelrudern':'Kabelrudern sitzend (enger Griff)','Schulterdrücken':'Schulterdrücken Kurzhantel','Seitheben':'Seitheben Kurzhantel','Bizepscurls':'Bizepscurls Kurzhantel','Hammercurls':'Hammercurls Kurzhantel','Trizepsdrücken':'Trizepsdrücken Kabel (Seil)','Dips':'Dips Barren'};
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
-const RANKS=[[0,'Rookie','#9aa0ab'],[1,'Bronze','#c98a4b'],[3,'Silber','#c9ced6'],[6,'Gold','#f2c14e'],[10,'Platin','#7fd6d0'],[16,'Diamant','#7aa8ff'],[26,'Champion','#ff5a1f'],[52,'Legende','#d77bff']];
+const RANKS=[[0,'Rookie','#9aa0ab','rookie'],[1,'Bronze','#c98a4b','bronze'],[3,'Silber','#c9ced6','silber'],[6,'Gold','#f2c14e','gold'],[10,'Platin','#7fd6d0','platin'],[16,'Diamant','#7aa8ff','diamant'],[26,'Champion','#ff5a1f','champion'],[52,'Legende','#d77bff','legende']];
 const SPORTS=[['walk','Spaziergang','dsk'],['run','Joggen','dsk'],['hike','Wandern','dsk'],['bike','Radfahren','dk'],['swim','Schwimmen','dm'],['soccer','Fußball','d'],['basket','Basketball','d'],['tennis','Tennis','d'],['padel','Padel','d'],['volley','Volleyball','d'],['box','Boxen / Kampfsport','d'],['yoga','Yoga','d'],['dance','Tanzen','d'],['climb','Klettern / Bouldern','d'],['ski','Skifahren','d'],['row','Rudern','dk'],['cross','Crosstrainer','dk'],['rope','Seilspringen','d'],['other','Andere','dn']];
 const spOf=k=>SPORTS.find(x=>x[0]===k)||SPORTS[SPORTS.length-1];
 const actName=a=>a.sp==='other'&&a.n?a.n:spOf(a.sp)[1];
@@ -223,7 +225,7 @@ function streakInfo(){
   return {cur,best:Math.max(best,cur),thisW:m.get(now)||0};
 }
 function rankOf(n){let r=RANKS[0],nx=RANKS[1];RANKS.forEach((x,i)=>{if(n>=x[0]){r=x;nx=RANKS[i+1]||null}});return {r,nx}}
-function badge(c,cls='badge'){return `<svg class="${cls}" viewBox="0 0 54 60" aria-hidden="true"><path d="M27 2l23 8v18c0 15-10 25-23 30C14 53 4 43 4 28V10z" fill="#2A2C31" stroke="${c}" stroke-width="3"/><path d="M27 18l4 8.5 9 1-6.7 6 2 9-8.3-4.7-8.3 4.7 2-9-6.7-6 9-1z" fill="${c}"/></svg>`}
+function badge(r,cls='badge'){return `<span class="${cls||'av'}"><img src="ranks/${r[3]}.webp" alt="" loading="lazy"></span>`}
 
 /* ---------- Start ---------- */
 const dayById=id=>S.plan.days.find(d=>d.id===id);
@@ -255,7 +257,7 @@ function vHome(){
   :`<button class="go" data-a="nav" data-v="plan"><div class="k">Los geht's</div><div class="n">Plan anlegen</div><div class="m">Lege deine Trainingstage fest</div><span class="pl2" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="${ACC()}"><path d="M7 4.5v15l13-7.5z"/></svg></span></button>`}
   <div class="two"><button data-a="start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Freies Training</button><button data-a="nav" data-v="plan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Zum Plan</button></div>
   ${S.plan.days.length>1?`<div class="mut small" style="font-weight:600;margin:4px 4px 8px">Andere Tage aus deinem Plan</div>${S.plan.days.filter(d=>d!==nd).map(d=>`<button class="pick" data-a="startday" data-id="${d.id}" style="background:var(--card);padding:14px 16px">${esc(d.name)}<small>${d.wd!=null?WD[d.wd]+' · ':''}${d.items.length} Übungen</small></button>`).join('')}`:''}
-  <button class="card rank wide" data-a="nav" data-v="more" style="text-align:left;margin-top:6px;font-weight:400">${badge(r[2])}<div style="flex:1"><div class="row sp" style="flex-wrap:nowrap"><h2 style="font-size:22px">${r[1]}</h2>${nx?`<span class="mut small">${st.cur} / ${nx[0]} Wochen</span>`:''}</div>${nx?`<div class="meter" style="margin:10px 0 8px"><i style="width:${Math.min(100,(st.cur-r[0])/(nx[0]-r[0])*100)}%"></i></div><div class="mut small">Noch ${nx[0]-st.cur} ${nx[0]-st.cur===1?'Woche':'Wochen'} mit Ziel bis ${nx[1]}</div>`:'<div class="mut small">Höchster Rang erreicht</div>'}</div></button>
+  <button class="card rank wide" data-a="nav" data-v="more" style="text-align:left;margin-top:6px;font-weight:400">${badge(r)}<div style="flex:1"><div class="row sp" style="flex-wrap:nowrap"><h2 style="font-size:22px">${r[1]}</h2>${nx?`<span class="mut small">${st.cur} / ${nx[0]} Wochen</span>`:''}</div>${nx?`<div class="meter" style="margin:10px 0 8px"><i style="width:${Math.min(100,(st.cur-r[0])/(nx[0]-r[0])*100)}%"></i></div><div class="mut small">Noch ${nx[0]-st.cur} ${nx[0]-st.cur===1?'Woche':'Wochen'} mit Ziel bis ${nx[1]}</div>`:'<div class="mut small">Höchster Rang erreicht</div>'}</div></button>
   <div class="stats"><div class="stat"><b>${S.w.length}</b><span>Trainings</span></div><div class="stat" data-a="nav" data-v="food" style="cursor:pointer"><b>${fmtN(k)}</b><span>kcal heute</span></div><div class="stat" data-a="bwtab" style="cursor:pointer"><b>${bw?esc(String(bw.kg).replace('.',',')):'–'}</b><span>kg Gewicht</span></div></div>
   <p class="mut small" style="text-align:center">Bester Streak: ${st.best} ${st.best===1?'Woche':'Wochen'}</p>
   <div class="card"><div class="row sp"><h3>Andere Aktivitäten</h3><button class="sm pri" data-a="act">+ Eintragen</button></div>${actsOn(dk(Date.now())).length?actList(actsOn(dk(Date.now())),true):'<p class="mut small" style="margin:8px 0 0">Spaziergang, Joggen, Fußball und mehr. Heute noch nichts eingetragen.</p>'}</div>
@@ -309,7 +311,7 @@ function finish(){
   const goalHit=before.thisW<S.goal&&after.thisW>=S.goal;
   modal(`<h2>Stark!</h2><p>${c.items.length} Übungen · ${c.items.reduce((a,i)=>a+i.sets.length,0)} Sätze · ${fmtN(vol(c))} kg · ${dur(c.end-c.start)}</p>${prs(c)}
   ${goalHit?`<p style="color:var(--ok);font-weight:600">Wochenziel geschafft! Dein Streak steht jetzt bei ${after.cur} ${after.cur===1?'Woche':'Wochen'}.</p>`:`<p class="mut">Diese Woche: ${after.thisW} von ${S.goal}</p>`}
-  ${ra!==rb?`<div class="rank card">${badge(ra[2])}<div><div class="mut small">Neuer Rang</div><h2>${ra[1]}</h2></div></div>`:''}
+  ${ra!==rb?`<div class="rank card">${badge(ra)}<div><div class="mut small">Neuer Rang</div><h2>${ra[1]}</h2></div></div>`:''}
   <button class="pri wide" data-a="close">Fertig</button>`);
   render();
 }
@@ -527,11 +529,11 @@ const ro=new ResizeObserver(()=>view==='prog'&&drawChart());ro.observe(document.
 function vMore(){
   const groups=[...new Set(S.ex.map(e=>e.g))];
   const st=streakInfo(),{r,nx}=rankOf(st.cur);
-  return `<div class="card" style="text-align:center;padding:24px 20px">${badge(r[2],'')}<h2 style="font-size:30px;margin-top:8px">${r[1]}</h2>
+  return `<div class="card" style="text-align:center;padding:24px 20px">${badge(r,'')}<h2 style="font-size:30px;margin-top:8px">${r[1]}</h2>
   <div class="mut small" style="margin-top:4px">${st.cur} ${st.cur===1?'Woche':'Wochen'} in Folge mit erreichtem Wochenziel</div>
   ${nx?`<div class="meter" style="height:10px;margin-top:14px"><i style="width:${Math.min(100,(st.cur-r[0])/(nx[0]-r[0])*100)}%"></i></div><div class="row sp mut small" style="margin-top:6px"><span>${r[1]} · ${r[0]}</span><span>${nx[1]} · ${nx[0]} Wochen</span></div>`:''}</div>
   <div class="mut small" style="font-weight:600;margin:0 4px">Alle Ränge · Wochen in Folge mit Ziel</div>
-  <div class="ranks">${RANKS.map(x=>`<div class="${x===r?'cur':st.cur<x[0]?'lo':''}">${badge(x[2],'')}<b>${x[1]}</b><small>${x[0]?x[0]+' Wo.':'Start'}</small></div>`).join('')}</div>
+  <div class="ranks">${RANKS.map(x=>`<div class="${x===r?'cur':st.cur<x[0]?'lo':''}">${badge(x,'')}<b>${x[1]}</b><small>${x[0]?x[0]+' Wo.':'Start'}</small></div>`).join('')}</div>
   <p class="mut small" style="margin:6px 4px 16px">Jede Woche mit erreichtem Ziel verlängert deinen Streak. Verpasst du eine Woche, beginnt er von vorn.</p>
   <div class="card"><h3>Design</h3><div class="two" style="margin:12px 0 0">${[['lime','Schwarz + Grün','#C8F135'],['pink','Schwarz + Rosa','#FF5CB8']].map(([k,l,c])=>`<button data-a="theme" data-k="${k}" style="flex-direction:column;gap:8px;padding:14px 8px;background:var(--deep);border:2px solid ${(S.theme||'lime')===k?c:'transparent'}" aria-pressed="${(S.theme||'lime')===k}"><span style="display:flex;gap:6px"><i style="width:22px;height:22px;border-radius:50%;background:#0A0A0B;border:1px solid #3A3B42"></i><i style="width:22px;height:22px;border-radius:50%;background:${c}"></i></span>${l}</button>`).join('')}</div></div>
   <div class="card"><h3>Ziele</h3>
@@ -546,7 +548,7 @@ function vMore(){
   <details class="card"><summary><div class="row sp"><h3>Alle Übungen</h3><span class="tag">${S.ex.length}</span></div></summary>${groups.map(g=>`<div class="mut small" style="margin-top:12px">${esc(g)}</div><ul class="list">${S.ex.filter(e=>e.g===g).map(e=>`<li><span>${esc(e.n)}</span>${e.c?`<button class="sm ghost del" data-a="delex" data-id="${e.id}">Löschen</button>`:''}</li>`).join('')}</ul>`).join('')}</details>
   <div class="card"><h3>Datensicherung</h3><p class="mut small">Deine Daten liegen nur auf diesem Gerät. Kopiere ab und zu eine Sicherung, z. B. in die Notizen-App.</p>
   <div class="row"><button class="sm" data-a="export">Sicherung kopieren</button><button class="sm ghost" data-a="import">Sicherung einfügen</button></div><div id="bk"></div></div>
-  <p class="mut small" style="text-align:center">App-Version 14.12. · Aktivitäten</p>`;
+  <p class="mut small" style="text-align:center">App-Version 14.12. · Rang-Bilder</p>`;
 }
 
 /* ---------- Andere Aktivitäten ---------- */
