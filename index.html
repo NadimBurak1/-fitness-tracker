@@ -88,7 +88,7 @@ details summary::-webkit-details-marker{display:none}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .chips button{flex:none;font-size:14px;min-height:36px;padding:6px 12px;background:var(--deep);border:1px solid var(--line);font-weight:500}
 .grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
-.pl{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px 40px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 40px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .pl input{text-align:center;padding:6px 2px;min-height:40px}
 .x{width:40px;height:40px;min-height:40px;padding:0;background:none;color:#ff7a7a;font-size:20px}
 @media(max-width:400px){.ringwrap{grid-template-columns:120px minmax(0,1fr)}.ring{width:120px;height:120px}.ring svg{width:120px;height:120px}}
@@ -225,7 +225,7 @@ const blank=()=>({kg:'',r:'',d:false});
 function setsFor(id,n,reps){const prev=lastSets(id);return Array.from({length:n},(_,j)=>{const p=prev&&(prev[j]||prev[prev.length-1]);return {kg:p?p.kg:'',r:String(reps||'').match(/^\d+$/)?reps:(p?p.r:''),d:false}})}
 function startW(from,day){
   let items=[];
-  if(day)items=day.items.map(x=>({ex:x.ex,tgt:x.s+' × '+x.r,sets:setsFor(x.ex,Math.max(1,num(x.s)||3),x.r)}));
+  if(day)items=day.items.map(x=>({ex:x.ex,tgt:x.s+' × '+x.r,sets:setsFor(x.ex,Math.min(10,Math.max(1,...(String(x.s).match(/\d+/g)||[3]).map(Number))),x.r)}));
   else if(from)items=from.items.map(it=>({ex:it.ex,sets:it.sets.filter(s=>s.d).map(s=>({kg:s.kg,r:s.r,d:false}))})).map(it=>it.sets.length?it:{ex:it.ex,sets:[blank()]});
   S.cur={id:uid(),name:day?day.name:from?from.name:'Training '+new Date().toLocaleDateString('de-DE',{weekday:'long'}),day:day?day.id:from?from.day:null,start:Date.now(),items};
   save();go('train');
@@ -288,11 +288,11 @@ function vPlan(){
     <div class="grid2" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><input data-pd="name" data-d="${d.id}" value="${esc(d.name)}" placeholder="z. B. Push" aria-label="Name des Tages" style="font-weight:600">
     <select data-pd="wd" data-d="${d.id}" aria-label="Wochentag"><option value="">Kein fester Tag</option>${[1,2,3,4,5,6,0].map(w=>`<option value="${w}" ${d.wd===w?'selected':''}>${WD[w]}</option>`).join('')}</select></div>
     ${d.items.length?`<div class="pl mut small" style="border:0;padding-bottom:0"><span>Übung</span><span style="text-align:center">Sätze</span><span style="text-align:center">Wdh.</span><span></span></div>`:'<p class="mut small">Noch keine Übungen an diesem Tag.</p>'}
-    ${d.items.map((x,xi)=>`<div class="pl"><span>${esc(exN(x.ex))}</span><input inputmode="numeric" data-pi="s" data-d="${d.id}" data-x="${xi}" value="${esc(x.s)}" aria-label="Sätze"><input data-pi="r" data-d="${d.id}" data-x="${xi}" value="${esc(x.r)}" aria-label="Wiederholungen"><button class="x" data-a="prm" data-id="${d.id}" data-x="${xi}" aria-label="Übung entfernen">×</button></div>`).join('')}
+    ${d.items.map((x,xi)=>`<div class="pl"><span>${esc(exN(x.ex))}</span><input data-pi="s" placeholder="z. B. 2-3" data-d="${d.id}" data-x="${xi}" value="${esc(x.s)}" aria-label="Sätze"><input data-pi="r" placeholder="z. B. 8-12" data-d="${d.id}" data-x="${xi}" value="${esc(x.r)}" aria-label="Wiederholungen"><button class="x" data-a="prm" data-id="${d.id}" data-x="${xi}" aria-label="Übung entfernen">×</button></div>`).join('')}
     <div class="row" style="margin-top:12px"><button class="sm" data-a="padd" data-id="${d.id}">+ Übung</button>${d.items.length?`<button class="sm pri" data-a="startday" data-id="${d.id}">Jetzt trainieren</button>`:''}<button class="sm ghost del" data-a="pdel" data-id="${d.id}" style="margin-left:auto">Tag löschen</button></div>
   </div>`).join('')}
   <button class="wide" data-a="pday">+ Trainingstag hinzufügen</button>
-  ${P.days.length?`<p class="mut small">Mit Wochentag schlägt dir die App an dem Tag das passende Training vor. Ohne geht sie deine Tage der Reihe nach durch. Wiederholungen dürfen auch ein Bereich sein, z. B. 8-12.</p><button class="sm ghost del" data-a="preset">Plan zurücksetzen</button>`:''}`;
+  ${P.days.length?`<p class="mut small">Mit Wochentag schlägt dir die App an dem Tag das passende Training vor. Ohne geht sie deine Tage der Reihe nach durch. Sätze und Wiederholungen dürfen auch Text sein, z. B. „2-3“ oder „8-12“. Beim Training startet die App dann mit der höheren Satzzahl.</p><button class="sm ghost del" data-a="preset">Plan zurücksetzen</button>`:''}`;
 }
 
 /* ---------- Ernährung ---------- */
