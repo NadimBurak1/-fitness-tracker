@@ -109,22 +109,37 @@ details summary::-webkit-details-marker{display:none}
 <script>
 {
 const K='ft-v1';
-const DEF=[['Bankdrücken','Brust'],['Schrägbankdrücken','Brust'],['Butterfly','Brust'],['Liegestütze','Brust'],['Kniebeugen','Beine'],['Beinpresse','Beine'],['Ausfallschritte','Beine'],['Beinstrecker','Beine'],['Beinbeuger','Beine'],['Wadenheben','Beine'],['Hip Thrust','Beine'],['Kreuzheben','Rücken'],['Rumänisches Kreuzheben','Rücken'],['Klimmzüge','Rücken'],['Latziehen','Rücken'],['Langhantelrudern','Rücken'],['Kabelrudern','Rücken'],['Schulterdrücken','Schultern'],['Seitheben','Schultern'],['Face Pulls','Schultern'],['Bizepscurls','Arme'],['Hammercurls','Arme'],['Trizepsdrücken','Arme'],['Dips','Arme'],['Plank (Sek.)','Core'],['Crunches','Core'],['Beinheben','Core']];
+const LIB={
+'Brust':['Bankdrücken Langhantel|bench press flachbank','Bankdrücken Kurzhantel|bench press flachbank','Bankdrücken Smith-Maschine|multipresse','Schrägbankdrücken Langhantel|incline','Schrägbankdrücken Kurzhantel|incline','Schrägbankdrücken Smith-Maschine|incline multipresse','Negativbankdrücken Langhantel|decline','Negativbankdrücken Kurzhantel|decline','Brustpresse flach (Maschine)|chest press','Brustpresse schräg (Maschine)|chest press incline','Brustpresse sitzend Hammer Strength|chest press plate loaded','Butterfly Maschine|pec deck fly','Butterfly Kurzhantel flach|fly','Butterfly Kurzhantel schräg|fly incline','Kabelzug Crossover oben nach unten|cable fly cross','Kabelzug Crossover unten nach oben|cable fly cross low','Kabelzug Crossover mittig|cable fly cross','Liegestütze|push ups pushups','Liegestütze erhöht (Füße)|push ups decline','Dips Brust (vorgebeugt)|barren','Überzüge Kurzhantel|pullover'],
+'Rücken':['Klimmzüge|pull ups pullups','Klimmzüge eng (Untergriff)|chin ups chinups','Klimmzüge unterstützt (Maschine)|assisted pull up','Latzug breit|lat pulldown latziehen','Latzug eng (V-Griff)|lat pulldown latziehen','Latzug Untergriff|lat pulldown latziehen','Latzug einarmig Kabel|lat pulldown latziehen','Latzug Maschine (Hammer Strength)|lat pulldown latziehen plate','Lat-Überzug Kabel (gestreckte Arme)|straight arm pulldown pullover','Langhantelrudern|barbell row rudern vorgebeugt','Langhantelrudern Untergriff|barbell row yates','Kurzhantelrudern einarmig|dumbbell row rudern','T-Bar-Rudern|t bar row rudern','Kabelrudern sitzend (enger Griff)|seated cable row rudern','Kabelrudern sitzend (breiter Griff)|seated cable row rudern','Rudermaschine sitzend (Brustauflage)|row machine rudern','Rudern Hammer Strength einarmig|row machine rudern plate','Brustgestütztes Rudern Kurzhantel|chest supported row rudern','Pendlay Rudern|row rudern','Kreuzheben|deadlift','Sumo-Kreuzheben|deadlift sumo','Rack Pulls|deadlift teilweise','Hyperextensions (Rückenstrecker)|back extension rückenstrecker','Rückenstrecker Maschine|back extension','Shrugs Langhantel|schulterheben trapez','Shrugs Kurzhantel|schulterheben trapez'],
+'Schultern':['Schulterdrücken Kurzhantel|shoulder press overhead','Schulterdrücken Langhantel stehend|military press overhead ohp','Schulterdrücken Maschine|shoulder press','Schulterdrücken Smith-Maschine|shoulder press multipresse','Arnold Press|shoulder press','Seitheben Kurzhantel|lateral raise','Seitheben Kabel einarmig|lateral raise cable','Seitheben Maschine|lateral raise','Frontheben Kurzhantel|front raise','Frontheben Kabel|front raise','Reverse Butterfly Maschine|rear delt fly hintere schulter','Vorgebeugtes Seitheben Kurzhantel|rear delt hintere schulter','Face Pulls|face pull hintere schulter','Aufrechtes Rudern|upright row'],
+'Bizeps':['Bizepscurls Kurzhantel|curl','Bizepscurls Langhantel|curl','SZ-Curls|curl ez','Hammercurls Kurzhantel|hammer curl','Hammercurls Seil (Kabel)|hammer curl rope','Konzentrationscurls|curl','Schrägbank-Curls Kurzhantel|incline curl','Preacher Curls (Scottbank)|scott curl','Bizepscurls Maschine|curl','Bizepscurls Kabel|curl cable','Spider Curls|curl'],
+'Trizeps':['Trizepsdrücken Kabel (Seil)|pushdown rope trizeps','Trizepsdrücken Kabel (Stange)|pushdown bar trizeps','Trizepsdrücken einarmig Kabel|pushdown','Überkopf-Trizepsdrücken Kabel|overhead extension','Überkopf-Trizepsdrücken Kurzhantel|overhead extension','French Press SZ-Stange|skull crusher stirndrücken','Stirndrücken Kurzhantel|skull crusher','Enges Bankdrücken|close grip bench','Dips Barren|dips trizeps','Bankdips|bench dips','Trizepsmaschine|dips machine','Kickbacks Kurzhantel|kickback'],
+'Beine vorne':['Kniebeugen Langhantel|squat','Front Kniebeugen|front squat','Hackenschmidt-Kniebeugen|hack squat hackenschmidt','Kniebeugen Smith-Maschine|squat multipresse','Goblet Squats|squat kurzhantel','Pendel-Kniebeugen|pendulum squat','Beinpresse 45°|leg press','Beinpresse horizontal (sitzend)|leg press','Beinpresse einbeinig|leg press','Beinstrecker Maschine|leg extension','Beinstrecker einbeinig|leg extension','Bulgarian Split Squats|split squat ausfallschritte','Ausfallschritte Kurzhantel|lunges','Ausfallschritte gehend|walking lunges','Step-ups|aufsteiger','Sissy Squats|squat'],
+'Beine hinten & Po':['Beinbeuger liegend|leg curl lying','Beinbeuger sitzend|leg curl seated','Beinbeuger stehend einbeinig|leg curl standing','Rumänisches Kreuzheben|rdl romanian deadlift','Rumänisches Kreuzheben Kurzhantel|rdl romanian deadlift','Kreuzheben gestreckte Beine|stiff leg deadlift','Hip Thrust|hip thrust langhantel','Hip Thrust Maschine|hip thrust','Glute Bridge|hüftheben','Abduktoren Maschine|abduction hip outer','Adduktoren Maschine|adduction hip inner','Kickbacks Kabel (Po)|glute kickback','Good Mornings|good morning','Nordic Curls|nordic hamstring'],
+'Waden':['Wadenheben stehend|calf raise','Wadenheben sitzend|calf raise seated','Wadenheben Beinpresse|calf raise leg press','Wadenheben Smith-Maschine|calf raise'],
+'Core':['Plank (Sek.)|unterarmstütz','Seitstütz (Sek.)|side plank','Crunches|bauch','Kabel-Crunches|cable crunch bauch','Bauchmaschine|ab crunch machine','Beinheben|leg raise bauch','Beinheben hängend|hanging leg raise bauch','Russian Twists|bauch','Ab Wheel|bauchroller','Woodchopper Kabel|holzhacker bauch','Dead Bug|bauch'],
+'Unterarme':['Unterarmcurls|wrist curl','Reverse Curls|curl obergriff','Farmer\'s Walk (Sek.)|farmers carry']
+};
+const DEF=Object.entries(LIB).flatMap(([g,l])=>l.map(x=>{const [n,a]=x.split('|');return [n,g,a||'']}));
+const RENAME={'Bankdrücken':'Bankdrücken Langhantel','Schrägbankdrücken':'Schrägbankdrücken Langhantel','Butterfly':'Butterfly Maschine','Kniebeugen':'Kniebeugen Langhantel','Beinpresse':'Beinpresse 45°','Ausfallschritte':'Ausfallschritte Kurzhantel','Beinstrecker':'Beinstrecker Maschine','Beinbeuger':'Beinbeuger liegend','Wadenheben':'Wadenheben stehend','Latziehen':'Latzug breit','Kabelrudern':'Kabelrudern sitzend (enger Griff)','Schulterdrücken':'Schulterdrücken Kurzhantel','Seitheben':'Seitheben Kurzhantel','Bizepscurls':'Bizepscurls Kurzhantel','Hammercurls':'Hammercurls Kurzhantel','Trizepsdrücken':'Trizepsdrücken Kabel (Seil)','Dips':'Dips Barren'};
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const RANKS=[[0,'Rookie','#9aa0ab'],[1,'Bronze','#c98a4b'],[3,'Silber','#c9ced6'],[6,'Gold','#f2c14e'],[10,'Platin','#7fd6d0'],[16,'Diamant','#7aa8ff'],[26,'Champion','#ff5a1f'],[52,'Legende','#d77bff']];
 const BASE=()=>({aiKey:'',aiModel:'',goal:3,kcal:2000,prot:0,food:{},bw:[],rest:90,plan:{name:'Mein Plan',days:[]}});
 let S;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-if(!S||!S.ex)S={ex:DEF.map((d,i)=>({id:'e'+i,n:d[0],g:d[1]})),w:[],cur:null};
+if(!S||!S.ex)S={ex:[],w:[],cur:null};
 S=Object.assign(BASE(),S);
-DEF.forEach(d=>{if(!S.ex.some(e=>e.n===d[0]))S.ex.push({id:'e'+uid0(),n:d[0],g:d[1]})});
+S.ex.forEach(e=>{if(!e.c&&RENAME[e.n])e.n=RENAME[e.n]});
+DEF.forEach(([n,g,a])=>{const e=S.ex.find(x=>x.n===n);if(e){if(!e.c){e.g=g;e.a=a}}else S.ex.push({id:'e'+uid0(),n,g,a})});
+{const order=new Map(DEF.map((d,i)=>[d[0],i]));S.ex.sort((x,y)=>(order.get(x.n)??1e4)-(order.get(y.n)??1e4))}
 function uid0(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const uid=uid0;
 const exN=id=>(S.ex.find(e=>e.id===id)||{n:'?'}).n;
-const exId=n=>(S.ex.find(e=>e.n===n)||{}).id;
+const exId=n=>(S.ex.find(e=>e.n===n||e.n===RENAME[n])||{}).id;
 const fmtD=t=>new Date(t).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
 const fmtN=n=>Math.round(n).toLocaleString('de-DE');
 const num=v=>+String(v??'').replace(',','.')||0;
@@ -428,7 +443,7 @@ function vMore(){
   <p class="mut small">Jede Woche, in der du dein Wochenziel schaffst, verlängert deinen Streak. Verpasst du eine Woche, beginnt er von vorn. Ränge nach Streak-Wochen: ${RANKS.slice(1).map(r=>r[1]+' '+r[0]).join(', ')}.</p></div>
   <div class="card"><h3>KI-Foto-Erkennung</h3><p class="mut small">${S.aiKey?'Eingerichtet'+(S.aiModel?' (Modell '+esc(S.aiModel)+')':'')+'. Fotografiere dein Essen unter „Ernährung“.':'Noch nicht eingerichtet. Du brauchst einen kostenlosen Schlüssel von Google.'}</p><button class="sm" data-a="keyhelp">${S.aiKey?'Schlüssel ändern':'Einrichten'}</button></div>
   <div class="card"><h3>Pausenzeit</h3><div class="row" style="margin-top:10px">${[60,90,120,180].map(s=>`<button class="sm ${S.rest===s?'pri':''}" data-a="rest" data-s="${s}">${s} s</button>`).join('')}</div></div>
-  <div class="card"><h3>Eigene Übung</h3><form id="newex" class="row" style="margin-top:10px"><input id="exn" placeholder="Name, z. B. Cable Crossover" aria-label="Name der Übung" style="flex:2 1 160px" required><select id="exg" style="flex:1 1 110px" aria-label="Muskelgruppe">${groups.map(g=>`<option>${esc(g)}</option>`).join('')}<option>Sonstiges</option></select><button class="pri">Hinzufügen</button></form></div>
+  <div class="card"><h3>Eigene Übung</h3><form id="newex" class="row" style="margin-top:10px"><input id="exn" placeholder="Name, z. B. Cable Crossover" aria-label="Name der Übung" style="flex:2 1 160px" required><select id="exg" style="flex:1 1 110px" aria-label="Muskelgruppe">${groups.map(g=>`<option>${esc(g)}</option>`).join('')}${groups.includes('Eigene')?'':'<option>Eigene</option>'}</select><button class="pri">Hinzufügen</button></form></div>
   <details class="card"><summary><div class="row sp"><h3>Alle Übungen</h3><span class="tag">${S.ex.length}</span></div></summary>${groups.map(g=>`<div class="mut small" style="margin-top:12px">${esc(g)}</div><ul class="list">${S.ex.filter(e=>e.g===g).map(e=>`<li><span>${esc(e.n)}</span>${e.c?`<button class="sm ghost del" data-a="delex" data-id="${e.id}">Löschen</button>`:''}</li>`).join('')}</ul>`).join('')}</details>
   <div class="card"><h3>Datensicherung</h3><p class="mut small">Deine Daten liegen nur auf diesem Gerät. Kopiere ab und zu eine Sicherung, z. B. in die Notizen-App.</p>
   <div class="row"><button class="sm" data-a="export">Sicherung kopieren</button><button class="sm ghost" data-a="import">Sicherung einfügen</button></div><div id="bk"></div></div>`;
@@ -438,11 +453,21 @@ function vMore(){
 function modal(h){$('#md').innerHTML=`<div class="modal" data-a="bg"><div class="sheet" role="dialog">${h}</div></div>`}
 function closeM(){$('#md').innerHTML='';pickFor=null}
 function ask(q,ok,cb){askCb=cb;modal(`<h3>${esc(q)}</h3><div class="row" style="margin-top:16px"><button style="flex:1;color:#fff;background:#d43c3c" data-a="askok">${esc(ok)}</button><button style="flex:1" data-a="close">Abbrechen</button></div>`)}
-function picker(q=''){
-  const ql=q.toLowerCase(),list=S.ex.filter(e=>e.n.toLowerCase().includes(ql)),groups=[...new Set(list.map(e=>e.g))];
-  return groups.map(g=>`<div class="mut small" style="margin:10px 0 6px">${esc(g)}</div>${list.filter(e=>e.g===g).map(e=>`<button class="pick" data-a="addex" data-id="${e.id}">${esc(e.n)}</button>`).join('')}`).join('')||'<p class="mut">Nichts gefunden. Unter „Mehr“ kannst du eigene Übungen anlegen.</p>';
+const norm=t=>String(t).toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[^a-z0-9°]+/g,' ').trim();
+function score(e,q){
+  const n=norm(e.n),h=n+' '+norm(e.g)+' '+norm(e.a||''),words=h.split(' '),toks=q.split(' ');
+  if(!toks.every(t=>words.some(w=>w.startsWith(t))||h.includes(t)))return -1;
+  let sc=0;if(n.startsWith(q))sc+=100;if(n.split(' ').some(w=>w.startsWith(toks[0])))sc+=50;if(words.some(w=>w===toks[0]))sc+=20;
+  return sc-n.length/100;
 }
-function openPicker(forDay){modal(`<div class="row sp"><h2>Übung wählen</h2><button class="sm ghost" data-a="close">Schließen</button></div><input id="q" placeholder="Suchen" aria-label="Übung suchen" style="margin:12px 0"><div id="pl">${picker()}</div>`);pickFor=forDay||null}
+function picker(q=''){
+  const nq=norm(q);
+  if(!nq){const groups=[...new Set(S.ex.map(e=>e.g))];return groups.map(g=>`<details class="card" style="padding:12px 14px;margin-bottom:8px;background:var(--deep)"><summary class="row sp"><b>${esc(g)}</b><span class="tag">${S.ex.filter(e=>e.g===g).length}</span></summary><div style="margin-top:10px">${S.ex.filter(e=>e.g===g).map(e=>`<button class="pick" data-a="addex" data-id="${e.id}" style="background:var(--card)">${esc(e.n)}</button>`).join('')}</div></details>`).join('')}
+  const hits=S.ex.map(e=>[e,score(e,nq)]).filter(x=>x[1]>=0).sort((a,b)=>b[1]-a[1]).slice(0,60);
+  const exact=S.ex.some(e=>norm(e.n)===nq);
+  return hits.map(([e])=>`<button class="pick" data-a="addex" data-id="${e.id}">${esc(e.n)}<small>${esc(e.g)}</small></button>`).join('')+(exact?'':`<button class="pick" data-a="newexq" style="border:1px dashed var(--line);background:none">+ „${esc(q.trim())}“ als eigene Übung anlegen</button>`);
+}
+function openPicker(forDay){modal(`<div class="row sp"><h2>Übung wählen</h2><button class="sm ghost" data-a="close">Schließen</button></div><input id="q" type="search" placeholder="Tippen zum Suchen, z. B. lat, beinbeuger, schräg" aria-label="Übung suchen" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin:12px 0;position:sticky;top:-18px;z-index:1"><div id="pl">${picker()}</div>`);pickFor=forDay||null;const q=$('#q');if(q)q.focus()}
 
 /* ---------- Events ---------- */
 document.addEventListener('click',e=>{
@@ -485,6 +510,7 @@ document.addEventListener('click',e=>{
     import:()=>{$('#bk').innerHTML='<textarea id="imp" rows="5" placeholder="Sicherung hier einfügen" aria-label="Sicherung" style="margin-top:10px"></textarea><button class="sm pri" data-a="doimp" style="margin-top:8px">Wiederherstellen</button>'},
     doimp:()=>{try{const d=JSON.parse($('#imp').value);if(!Array.isArray(d.ex)||!Array.isArray(d.w))throw 0;ask('Aktuelle Daten durch die Sicherung ersetzen?','Ersetzen',()=>{S=Object.assign(BASE(),d,{cur:S.cur,aiKey:S.aiKey,aiModel:S.aiModel});save();render()})}catch(err){$('#bk').insertAdjacentHTML('beforeend','<p class="del small">Das sieht nicht wie eine gültige Sicherung aus.</p>')}},
     keyhelp:()=>keyHelp(),
+    newexq:()=>{const n=$('#q').value.trim();if(!n)return;const e={id:'c'+uid(),n,g:'Eigene',c:1};S.ex.push(e);addEx(e.id)},
     savekey:()=>{S.aiKey=$('#aikey').value.trim();S.aiModel='';save();const f=keyAfter;keyAfter=null;closeM();if(f&&S.aiKey)f();else render()},
     aitog:()=>{aiItems[i].on=!aiItems[i].on;aiResult()},
     aiadd:()=>{const l=(S.food[foodDay]=S.food[foodDay]||[]);aiItems.filter(x=>x.on&&num(x.k)).forEach(x=>l.push({id:uid(),n:x.n+(x.g?' ('+x.g+' g)':''),k:num(x.k),p:num(x.p)||'',t:Date.now(),ai:1}));save();closeM();render()},
