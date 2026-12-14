@@ -129,6 +129,7 @@ details summary::-webkit-details-marker{display:none}
 .ranks div.lo{opacity:.45}.ranks div.cur{border-color:var(--acc)}
 .ranks svg{width:28px;height:32px;display:block;margin:0 auto 4px}
 .ranks b{display:block;font-size:12px}.ranks small{font-size:11px;color:var(--mut)}
+.card button.sm:not(.pri):not(.ghost){background:#26272C}
 .ai{font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;background:var(--on);color:var(--acc)}
 </style>
 </head>
@@ -164,7 +165,11 @@ const DEF=Object.entries(LIB).flatMap(([g,l])=>l.map(x=>{const [n,a]=x.split('|'
 const RENAME={'Bankdrücken':'Bankdrücken Langhantel','Schrägbankdrücken':'Schrägbankdrücken Langhantel','Butterfly':'Butterfly Maschine','Kniebeugen':'Kniebeugen Langhantel','Beinpresse':'Beinpresse 45°','Ausfallschritte':'Ausfallschritte Kurzhantel','Beinstrecker':'Beinstrecker Maschine','Beinbeuger':'Beinbeuger liegend','Wadenheben':'Wadenheben stehend','Latziehen':'Latzug breit','Kabelrudern':'Kabelrudern sitzend (enger Griff)','Schulterdrücken':'Schulterdrücken Kurzhantel','Seitheben':'Seitheben Kurzhantel','Bizepscurls':'Bizepscurls Kurzhantel','Hammercurls':'Hammercurls Kurzhantel','Trizepsdrücken':'Trizepsdrücken Kabel (Seil)','Dips':'Dips Barren'};
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const RANKS=[[0,'Rookie','#9aa0ab'],[1,'Bronze','#c98a4b'],[3,'Silber','#c9ced6'],[6,'Gold','#f2c14e'],[10,'Platin','#7fd6d0'],[16,'Diamant','#7aa8ff'],[26,'Champion','#ff5a1f'],[52,'Legende','#d77bff']];
-const BASE=()=>({theme:'lime',aiKey:'',aiModel:'',goal:3,kcal:2000,prot:0,food:{},bw:[],rest:90,plan:{name:'Mein Plan',days:[]}});
+const SPORTS=[['walk','Spaziergang','dsk'],['run','Joggen','dsk'],['hike','Wandern','dsk'],['bike','Radfahren','dk'],['swim','Schwimmen','dm'],['soccer','Fußball','d'],['basket','Basketball','d'],['tennis','Tennis','d'],['padel','Padel','d'],['volley','Volleyball','d'],['box','Boxen / Kampfsport','d'],['yoga','Yoga','d'],['dance','Tanzen','d'],['climb','Klettern / Bouldern','d'],['ski','Skifahren','d'],['row','Rudern','dk'],['cross','Crosstrainer','dk'],['rope','Seilspringen','d'],['other','Andere','dn']];
+const spOf=k=>SPORTS.find(x=>x[0]===k)||SPORTS[SPORTS.length-1];
+const actName=a=>a.sp==='other'&&a.n?a.n:spOf(a.sp)[1];
+const actMeta=a=>[a.min?a.min+' min':'',a.steps?fmtN(a.steps)+' Schritte':'',a.km?String(a.km).replace('.',',')+' km':'',a.m?fmtN(a.m)+' m':''].filter(Boolean).join(' · ');
+const BASE=()=>({theme:'lime',act:[],aiKey:'',aiModel:'',goal:3,kcal:2000,prot:0,food:{},bw:[],rest:90,plan:{name:'Mein Plan',days:[]}});
 let S;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.ex)S={ex:[],w:[],cur:null};
@@ -253,6 +258,7 @@ function vHome(){
   <button class="card rank wide" data-a="nav" data-v="more" style="text-align:left;margin-top:6px;font-weight:400">${badge(r[2])}<div style="flex:1"><div class="row sp" style="flex-wrap:nowrap"><h2 style="font-size:22px">${r[1]}</h2>${nx?`<span class="mut small">${st.cur} / ${nx[0]} Wochen</span>`:''}</div>${nx?`<div class="meter" style="margin:10px 0 8px"><i style="width:${Math.min(100,(st.cur-r[0])/(nx[0]-r[0])*100)}%"></i></div><div class="mut small">Noch ${nx[0]-st.cur} ${nx[0]-st.cur===1?'Woche':'Wochen'} mit Ziel bis ${nx[1]}</div>`:'<div class="mut small">Höchster Rang erreicht</div>'}</div></button>
   <div class="stats"><div class="stat"><b>${S.w.length}</b><span>Trainings</span></div><div class="stat" data-a="nav" data-v="food" style="cursor:pointer"><b>${fmtN(k)}</b><span>kcal heute</span></div><div class="stat" data-a="bwtab" style="cursor:pointer"><b>${bw?esc(String(bw.kg).replace('.',',')):'–'}</b><span>kg Gewicht</span></div></div>
   <p class="mut small" style="text-align:center">Bester Streak: ${st.best} ${st.best===1?'Woche':'Wochen'}</p>
+  <div class="card"><div class="row sp"><h3>Andere Aktivitäten</h3><button class="sm pri" data-a="act">+ Eintragen</button></div>${actsOn(dk(Date.now())).length?actList(actsOn(dk(Date.now())),true):'<p class="mut small" style="margin:8px 0 0">Spaziergang, Joggen, Fußball und mehr. Heute noch nichts eingetragen.</p>'}</div>
   ${S.w.length?'':'<p class="mut small">Tipp: In Safari auf Teilen und dann „Zum Home-Bildschirm“ tippen, dann startet die App wie eine echte App.</p>'}`;
 }
 
@@ -461,20 +467,22 @@ function vCal(){
   const start=new Date(y,mo,1-((m0.getDay()+6)%7));
   const trainDays=new Map();S.w.forEach(w=>{const k=dk(w.start);trainDays.set(k,(trainDays.get(k)||[]).concat(w))});
   const kc=k=>(S.food[k]||[]).reduce((a,f)=>a+num(f.k),0);
+  const actD=new Set((S.act||[]).map(a=>dk(a.t)));
   const cells=[];for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);if(i>=35&&d.getMonth()!==mo)break;cells.push(d)}
   const mt=S.w.filter(w=>{const d=new Date(w.start);return d.getFullYear()===y&&d.getMonth()===mo}).length;
   const cellH=cells.map(d=>{const k=dk(d.getTime()),t=trainDays.has(k),c=kc(k);
-    return `<button class="${d.getMonth()!==mo?'o':''} ${t?'tr':''} ${k===calDay?'s':''} ${k===today&&k!==calDay?'t':''}" data-a="cday" data-k="${k}" aria-label="${d.toLocaleDateString('de-DE')}">${d.getDate()}<span class="mk">${t&&k===calDay?'<i style="background:var(--acc)"></i>':''}${c?`<i style="background:${c<=S.kcal?'var(--blue)':'var(--bad)'}"></i>`:''}</span></button>`}).join('');
+    return `<button class="${d.getMonth()!==mo?'o':''} ${t?'tr':''} ${k===calDay?'s':''} ${k===today&&k!==calDay?'t':''}" data-a="cday" data-k="${k}" aria-label="${d.toLocaleDateString('de-DE')}">${d.getDate()}<span class="mk">${t&&k===calDay?'<i style="background:var(--acc)"></i>':''}${actD.has(k)?'<i style="background:#FFB547"></i>':''}${c?`<i style="background:${c<=S.kcal?'var(--blue)':'var(--bad)'}"></i>`:''}</span></button>`}).join('');
   const ws=trainDays.get(calDay)||[],fl=S.food[calDay]||[],k=kc(calDay),p=fl.reduce((a,f)=>a+num(f.p),0),bw=S.bw.find(x=>dk(x.t)===calDay);
   return `<div class="card"><div class="row sp"><button class="sm ghost" data-a="cmon" data-n="-1" aria-label="Vorheriger Monat">‹</button><div style="text-align:center"><h3>${m0.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</h3><span class="mut small">${mt} ${mt===1?'Training':'Trainings'}</span></div><button class="sm ghost" data-a="cmon" data-n="1" aria-label="Nächster Monat">›</button></div>
   <div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span class="wd">${x}</span>`).join('')}${cellH}</div>
-  <div class="lg"><span><i style="background:var(--acc)"></i>Training</span><span><i style="background:var(--blue)"></i>Kalorien im Ziel</span><span><i style="background:var(--bad)"></i>über dem Ziel</span></div></div>
+  <div class="lg"><span><i style="background:var(--acc)"></i>Training</span><span><i style="background:#FFB547"></i>Aktivität</span><span><i style="background:var(--blue)"></i>Kalorien im Ziel</span><span><i style="background:var(--bad)"></i>über dem Ziel</span></div></div>
   <h2 style="margin:6px 0 12px">${calDay===today?'Heute':esc(new Date(fromDk(calDay)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}</h2>
   <div class="card"><div class="row sp"><h3>Training</h3>${ws.length?`<span class="tag" style="color:var(--on);background:var(--acc)">trainiert</span>`:'<span class="tag">kein Training</span>'}</div>
   ${ws.map(w=>`<div style="margin-top:10px"><b>${esc(w.name)}</b> <span class="mut small">${dur((w.end||w.start)-w.start)} · ${fmtN(vol(w))} kg</span><ul class="list">${w.items.map(it=>`<li><span>${esc(exN(it.ex))}</span><span class="mut small" style="text-align:right">${it.sets.map(s=>esc(s.kg)+'×'+esc(s.r)).join(', ')}</span></li>`).join('')}</ul></div>`).join('')}</div>
   <div class="card"><div class="row sp"><h3>Ernährung</h3>${fl.length?`<span class="tag" style="color:${k<=S.kcal?'var(--blue)':'var(--bad)'}">${fmtN(k)} / ${fmtN(S.kcal)} kcal</span>`:''}</div>
   ${fl.length?`<div class="meter"><i style="width:${Math.min(100,k/S.kcal*100)}%;background:${k<=S.kcal?'var(--blue)':'var(--bad)'}"></i></div><ul class="list" style="margin-top:6px">${fl.map(f=>`<li><span>${esc(f.n)}</span><span class="mut small">${esc(f.k)} kcal${num(f.p)?' · '+esc(f.p)+' g':''}</span></li>`).join('')}</ul><p class="mut small">Protein gesamt: ${fmtN(p)} g</p>`:'<p class="mut">Nichts eingetragen.</p>'}
   <button class="sm" data-a="cfood">${fl.length?'Bearbeiten':'Für diesen Tag eintragen'}</button></div>
+  <div class="card"><div class="row sp"><h3>Aktivitäten</h3>${actsOn(calDay).length?`<span class="tag">${actsOn(calDay).reduce((a,x)=>a+num(x.min),0)} min</span>`:''}</div>${actsOn(calDay).length?actList(actsOn(calDay),true):'<p class="mut">Nichts eingetragen.</p>'}${calDay<=today?`<button class="sm" data-a="act" data-k="${calDay}">+ Aktivität eintragen</button>`:''}</div>
   ${bw?`<div class="card row sp"><h3>Körpergewicht</h3><b>${esc(bw.kg)} kg</b></div>`:''}`;
 }
 function vHist(){
@@ -538,8 +546,28 @@ function vMore(){
   <details class="card"><summary><div class="row sp"><h3>Alle Übungen</h3><span class="tag">${S.ex.length}</span></div></summary>${groups.map(g=>`<div class="mut small" style="margin-top:12px">${esc(g)}</div><ul class="list">${S.ex.filter(e=>e.g===g).map(e=>`<li><span>${esc(e.n)}</span>${e.c?`<button class="sm ghost del" data-a="delex" data-id="${e.id}">Löschen</button>`:''}</li>`).join('')}</ul>`).join('')}</details>
   <div class="card"><h3>Datensicherung</h3><p class="mut small">Deine Daten liegen nur auf diesem Gerät. Kopiere ab und zu eine Sicherung, z. B. in die Notizen-App.</p>
   <div class="row"><button class="sm" data-a="export">Sicherung kopieren</button><button class="sm ghost" data-a="import">Sicherung einfügen</button></div><div id="bk"></div></div>
-  <p class="mut small" style="text-align:center">App-Version 14.12. · Neues Design</p>`;
+  <p class="mut small" style="text-align:center">App-Version 14.12. · Aktivitäten</p>`;
 }
+
+/* ---------- Andere Aktivitäten ---------- */
+let actSp='walk',actDay=null;
+function actModal(day){
+  if(day)actDay=day;
+  const f=spOf(actSp)[2],isT=actDay===dk(Date.now());
+  modal(`<div class="row sp"><h2>Aktivität eintragen</h2><button class="sm ghost" data-a="close">Schließen</button></div>
+  <p class="mut small" style="margin:6px 0 12px">${isT?'Heute':esc(new Date(fromDk(actDay)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))} · zählt nicht fürs Wochenziel im Gym</p>
+  <div class="chips" style="flex-wrap:wrap">${SPORTS.map(([k,l])=>`<button type="button" data-a="actsp" data-k="${k}" style="${k===actSp?'background:var(--acc);color:var(--on)':''}">${esc(l)}</button>`).join('')}</div>
+  <form id="actadd" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px">
+  ${f.includes('n')?`<label class="small mut" style="grid-column:1/-1">Was hast du gemacht?<input id="an" placeholder="z. B. Squash" required></label>`:''}
+  <label class="small mut">Dauer in Minuten<input id="ad" inputmode="numeric" placeholder="z. B. 45" required></label>
+  ${f.includes('s')?'<label class="small mut">Schritte<input id="as" inputmode="numeric" placeholder="z. B. 8000"></label>':''}
+  ${f.includes('k')?'<label class="small mut">Strecke in km<input id="ak" inputmode="decimal" placeholder="z. B. 5,2"></label>':''}
+  ${f.includes('m')?'<label class="small mut">Strecke in Metern<input id="am" inputmode="numeric" placeholder="z. B. 1000"></label>':''}
+  <button class="pri" style="grid-column:1/-1;margin-top:4px">Speichern</button></form>`);
+  const d=$('#ad');if(d)d.focus();
+}
+function actList(list,del){return `<ul class="list">${list.map(a=>`<li><span><b style="font-weight:600">${esc(actName(a))}</b><br><span class="mut small">${esc(actMeta(a))}</span></span>${del?`<button class="x" data-a="actdel" data-id="${a.id}" aria-label="Aktivität löschen">×</button>`:''}</li>`).join('')}</ul>`}
+const actsOn=k=>(S.act||[]).filter(a=>dk(a.t)===k);
 
 /* ---------- Dialoge ---------- */
 function modal(h){$('#md').innerHTML=`<div class="modal" data-a="bg"><div class="sheet" role="dialog">${h}</div></div>`}
@@ -599,6 +627,9 @@ document.addEventListener('click',e=>{
     fdel:()=>{S.food[foodDay]=(S.food[foodDay]||[]).filter(f=>f.id!==id);save();render()},
     ptab:()=>{progTab=b.dataset.k;render()},
     theme:()=>{S.theme=b.dataset.k;save();applyTheme();render()},
+    act:()=>actModal(b.dataset.k||dk(Date.now())),
+    actsp:()=>{actSp=b.dataset.k;actModal()},
+    actdel:()=>{S.act=S.act.filter(a=>a.id!==id);save();render()},
     bwtab:()=>{progTab='bw';go('prog')},
     bwdel:()=>{S.bw=S.bw.filter(x=>x.t!==+b.dataset.t);save();render()},
     export:async()=>{const t=JSON.stringify(Object.assign({},S,{cur:null,aiKey:'',aiModel:''}));try{await navigator.clipboard.writeText(t);$('#bk').innerHTML='<p style="color:var(--ok)">Sicherung kopiert. Füge sie z. B. in eine Notiz ein.</p>'}catch(err){$('#bk').innerHTML='<p class="small mut">Kopieren nicht möglich. Markiere den Text unten und kopiere ihn selbst:</p><textarea rows="5" readonly></textarea>';$('#bk textarea').value=t}},
@@ -636,6 +667,9 @@ document.addEventListener('submit',e=>{
   e.preventDefault();const id=e.target.id;
   if(id==='newex'){const n=$('#exn').value.trim();if(!n)return;S.ex.push({id:'c'+uid(),n,g:$('#exg').value,c:1});save();render()}
   if(id==='fadd'){const n=$('#fn').value.trim(),k=num($('#fk').value);if(!n||!k)return;addFood(n,k,num($('#fp').value)||'')}
+  if(id==='actadd'){const v=x=>{const el=$(x);return el?num(el.value):0};const min=v('#ad');if(!min)return;const a={id:uid(),sp:actSp,t:fromDk(actDay)+(actDay===dk(Date.now())?Date.now()-fromDk(actDay):12*3600e3),min};
+    if(v('#as'))a.steps=Math.round(v('#as'));if(v('#ak'))a.km=v('#ak');if(v('#am'))a.m=Math.round(v('#am'));if($('#an'))a.n=$('#an').value.trim();
+    (S.act=S.act||[]).push(a);save();closeM();render();return}
   if(id==='bwadd'){const kg=num($('#bwk').value);if(!kg)return;const today=dk(Date.now());S.bw=S.bw.filter(x=>dk(x.t)!==today);S.bw.push({t:Date.now(),kg});save();render()}
 });
 
