@@ -1,10 +1,10 @@
 name: Erinnerungen
 # Schickt Push-Benachrichtigungen an die Fitness-App.
-# Zeiten (deutsche Zeit): 8 Uhr Supplemente, 18 Uhr Training, 21 Uhr Supplemente.
+# Zeiten (deutsche Zeit): 7 Uhr Supplemente, 13 Uhr Training, 20 Uhr Supplemente.
 # Braucht zwei Repository-Secrets: VAPID_KEY und PUSH_SUB.
 on:
   schedule:
-    - cron: '0 6,7,16,17,19,20 * * *'
+    - cron: '0 5,6,11,12,18,19 * * *'
   workflow_dispatch:
     inputs:
       kind:
@@ -33,7 +33,7 @@ jobs:
           kind = os.environ.get('KIND') or ''
           if not kind:
               h = datetime.now(ZoneInfo('Europe/Berlin')).hour
-              kind = {8: 'am', 18: 'train', 21: 'pm'}.get(h, '')
+              kind = {7: 'am', 13: 'train', 20: 'pm'}.get(h, '')
           if not kind:
               print('Keine Erinnerung zu dieser Stunde'); sys.exit(0)
           if not os.environ.get('VAPID_KEY') or not os.environ.get('PUSH_SUB'):
