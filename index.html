@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root[data-theme=pink]{--acc:#FF5CB8;--ok:#FF5CB8}
+:root[data-theme=pink]{--acc:#F7A8C4;--ok:#F7A8C4}
 :root{color-scheme:dark;--bg:#0A0A0B;--card:#16171A;--card2:#1F2024;--deep:#0F1012;--line:#2A2B30;--ink:#F4F4F5;--mut:#9A9BA3;--acc:#C8F135;--on:#0A0A0B;--ok:#C8F135;--blue:#8FD3FF;--bad:#FF7A7A;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--hd:"Space Grotesk",Inter,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
@@ -180,7 +180,7 @@ S.ex.forEach(e=>{if(!e.c&&RENAME[e.n])e.n=RENAME[e.n]});
 DEF.forEach(([n,g,a])=>{const e=S.ex.find(x=>x.n===n);if(e){if(!e.c){e.g=g;e.a=a}}else S.ex.push({id:'e'+uid0(),n,g,a})});
 {const order=new Map(DEF.map((d,i)=>[d[0],i]));S.ex.sort((x,y)=>(order.get(x.n)??1e4)-(order.get(y.n)??1e4))}
 function uid0(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-const ACC=()=>S.theme==='pink'?'#FF5CB8':'#C8F135';
+const ACC=()=>S.theme==='pink'?'#F7A8C4':'#C8F135';
 const applyTheme=()=>{document.documentElement.dataset.theme=S.theme==='pink'?'pink':'lime';const m=document.querySelector('meta[name=theme-color]');if(m)m.content='#0A0A0B'};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){};pushState()};
 const VAPID='BEbS1D7ovyKNrvSbG3rZwQM9kbwjODmgwK--41Q4dx2uGPYcTnomObrmAoDie-xRtCg_fHuqfWGYCODSMELLWvM';
@@ -560,7 +560,7 @@ function vMore(){
   <div class="mut small" style="font-weight:600;margin:0 4px">Alle Ränge · Wochen in Folge mit Ziel</div>
   <div class="ranks">${RANKS.map(x=>`<div class="${x===r?'cur':st.cur<x[0]?'lo':''}">${badge(x,'')}<b>${x[1]}</b><small>${x[0]?x[0]+' Wo.':'Start'}</small></div>`).join('')}</div>
   <p class="mut small" style="margin:6px 4px 16px">Jede Woche mit erreichtem Ziel verlängert deinen Streak. Verpasst du eine Woche, beginnt er von vorn.</p>
-  <div class="card"><h3>Design</h3><div class="two" style="margin:12px 0 0">${[['lime','Schwarz + Grün','#C8F135'],['pink','Schwarz + Rosa','#FF5CB8']].map(([k,l,c])=>`<button data-a="theme" data-k="${k}" style="flex-direction:column;gap:8px;padding:14px 8px;background:var(--deep);border:2px solid ${(S.theme||'lime')===k?c:'transparent'}" aria-pressed="${(S.theme||'lime')===k}"><span style="display:flex;gap:6px"><i style="width:22px;height:22px;border-radius:50%;background:#0A0A0B;border:1px solid #3A3B42"></i><i style="width:22px;height:22px;border-radius:50%;background:${c}"></i></span>${l}</button>`).join('')}</div></div>
+  <div class="card"><h3>Design</h3><div class="two" style="margin:12px 0 0">${[['lime','Schwarz + Grün','#C8F135'],['pink','Schwarz + Rosa','#F7A8C4']].map(([k,l,c])=>`<button data-a="theme" data-k="${k}" style="flex-direction:column;gap:8px;padding:14px 8px;background:var(--deep);border:2px solid ${(S.theme||'lime')===k?c:'transparent'}" aria-pressed="${(S.theme||'lime')===k}"><span style="display:flex;gap:6px"><i style="width:22px;height:22px;border-radius:50%;background:#0A0A0B;border:1px solid #3A3B42"></i><i style="width:22px;height:22px;border-radius:50%;background:${c}"></i></span>${l}</button>`).join('')}</div></div>
   <div class="card"><h3>Ziele</h3>
   <div class="row sp" style="margin-top:12px"><span>Trainings pro Woche</span><div class="row"><button class="sm" data-a="goal" data-n="-1" aria-label="weniger">−</button><b style="min-width:40px;text-align:center">${S.goal}×</b><button class="sm" data-a="goal" data-n="1" aria-label="mehr">+</button></div></div>
   <div class="row sp" style="margin-top:12px"><span>Kalorien pro Tag</span><input id="setkcal" inputmode="numeric" value="${S.kcal}" style="width:120px;text-align:center" aria-label="Kalorienziel"></div>
