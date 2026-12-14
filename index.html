@@ -225,7 +225,7 @@ function streakInfo(){
   return {cur,best:Math.max(best,cur),thisW:m.get(now)||0};
 }
 function rankOf(n){let r=RANKS[0],nx=RANKS[1];RANKS.forEach((x,i)=>{if(n>=x[0]){r=x;nx=RANKS[i+1]||null}});return {r,nx}}
-function badge(r,cls='badge'){return `<span class="${cls||'av'}" style="background:radial-gradient(circle at 50% 60%,${r[2]}55,${r[2]}00 70%)"><img src="ranks/${r[3]}.webp" alt="" loading="lazy"></span>`}
+function badge(r,cls='badge'){return `<span class="${cls||'av'}"><img src="ranks/${r[3]}.webp" alt="" loading="lazy"></span>`}
 
 /* ---------- Start ---------- */
 const dayById=id=>S.plan.days.find(d=>d.id===id);
