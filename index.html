@@ -485,7 +485,8 @@ function vMore(){
   <div class="card"><h3>Eigene Übung</h3><form id="newex" class="row" style="margin-top:10px"><input id="exn" placeholder="Name, z. B. Cable Crossover" aria-label="Name der Übung" style="flex:2 1 160px" required><select id="exg" style="flex:1 1 110px" aria-label="Muskelgruppe">${groups.map(g=>`<option>${esc(g)}</option>`).join('')}${groups.includes('Eigene')?'':'<option>Eigene</option>'}</select><button class="pri">Hinzufügen</button></form></div>
   <details class="card"><summary><div class="row sp"><h3>Alle Übungen</h3><span class="tag">${S.ex.length}</span></div></summary>${groups.map(g=>`<div class="mut small" style="margin-top:12px">${esc(g)}</div><ul class="list">${S.ex.filter(e=>e.g===g).map(e=>`<li><span>${esc(e.n)}</span>${e.c?`<button class="sm ghost del" data-a="delex" data-id="${e.id}">Löschen</button>`:''}</li>`).join('')}</ul>`).join('')}</details>
   <div class="card"><h3>Datensicherung</h3><p class="mut small">Deine Daten liegen nur auf diesem Gerät. Kopiere ab und zu eine Sicherung, z. B. in die Notizen-App.</p>
-  <div class="row"><button class="sm" data-a="export">Sicherung kopieren</button><button class="sm ghost" data-a="import">Sicherung einfügen</button></div><div id="bk"></div></div>`;
+  <div class="row"><button class="sm" data-a="export">Sicherung kopieren</button><button class="sm ghost" data-a="import">Sicherung einfügen</button></div><div id="bk"></div></div>
+  <p class="mut small" style="text-align:center">App-Version 14.12. · Kalender</p>`;
 }
 
 /* ---------- Dialoge ---------- */
@@ -597,7 +598,11 @@ render();
     setTimeout(end,15000);
   }
 }
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')){
+  const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&!S.cur){reloaded=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{reg.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update()})}).catch(()=>{});
+}
 }
 </script>
 </body>
