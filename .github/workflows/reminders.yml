@@ -1,0 +1,51 @@
+name: Erinnerungen
+# Schickt Push-Benachrichtigungen an die Fitness-App.
+# Zeiten (deutsche Zeit): 8 Uhr Supplemente, 18 Uhr Training, 21 Uhr Supplemente.
+# Braucht zwei Repository-Secrets: VAPID_KEY und PUSH_SUB.
+on:
+  schedule:
+    - cron: '0 6,7,16,17,19,20 * * *'
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'am, train oder pm'
+        default: 'train'
+permissions: {}
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pywebpush==2.0.3
+      - name: Senden
+        env:
+          VAPID_KEY: ${{ secrets.VAPID_KEY }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}
+          KIND: ${{ github.event.inputs.kind }}
+        run: |
+          python - <<'PY'
+          import os, json, sys
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from pywebpush import webpush, WebPushException
+          kind = os.environ.get('KIND') or ''
+          if not kind:
+              h = datetime.now(ZoneInfo('Europe/Berlin')).hour
+              kind = {8: 'am', 18: 'train', 21: 'pm'}.get(h, '')
+          if not kind:
+              print('Keine Erinnerung zu dieser Stunde'); sys.exit(0)
+          if not os.environ.get('VAPID_KEY') or not os.environ.get('PUSH_SUB'):
+              print('Secrets VAPID_KEY oder PUSH_SUB fehlen'); sys.exit(1)
+          raw = os.environ['PUSH_SUB'].strip()
+          subs = json.loads(raw)
+          subs = subs if isinstance(subs, list) else [subs]
+          for s in subs:
+              try:
+                  webpush(s, json.dumps({'k': kind}), vapid_private_key=os.environ['VAPID_KEY'],
+                          vapid_claims={'sub': 'mailto:fitness-app@users.noreply.github.com'}, ttl=3600)
+                  print('gesendet:', kind)
+              except WebPushException as e:
+                  print('Fehler:', e); sys.exit(1)
+          PY
