@@ -101,6 +101,23 @@ details summary::-webkit-details-marker{display:none}
 .pl input{text-align:center;padding:6px 2px;min-height:40px}
 .x{width:40px;height:40px;min-height:40px;padding:0;background:none;color:var(--mut);font-size:20px}
 @media(max-width:400px){.ringwrap{grid-template-columns:118px minmax(0,1fr)}.ring,.ring svg{width:118px;height:118px}}
+#fin{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:center;opacity:0;transition:opacity .35s;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#fin.on{opacity:1}
+#fin video{display:block}
+#fin .ft{text-align:center;padding:0 22px}
+#fin h2{font:700 32px/1.1 "Space Grotesk",system-ui,sans-serif;margin-bottom:8px;transform:scale(.8);opacity:0;transition:all .45s .25s cubic-bezier(.2,1.5,.4,1)}
+#fin.on h2{transform:none;opacity:1}
+#fin .fs{display:flex;justify-content:center;gap:18px;font-size:14px;margin-bottom:14px}
+#fin .fs b{font:700 18px "Space Grotesk",sans-serif;display:block}
+#fin .fh{font-size:12px;opacity:.65}
+#fin.g{background:#000;color:#F4F4F5}
+#fin.g video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+#fin.g .ft{position:absolute;left:0;right:0;bottom:0;padding:110px 22px calc(var(--sab) + 30px);background:linear-gradient(transparent,rgba(0,0,0,.88) 45%)}
+#fin.g h2{color:#C8F135;text-shadow:0 0 24px rgba(200,241,53,.45)}
+#fin.p{background:#FCCFF5;color:#3B1530}
+#fin.p video{width:100%;max-width:520px;margin:-10% auto 0;aspect-ratio:900/840}
+#fin.p .ft{padding-top:8px}
+#fin.p .fh{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 30px)}
 #intro{position:fixed;inset:0;z-index:50;background:#000;transition:opacity .45s}
 #intro.out{opacity:0;pointer-events:none}
 #intro video{width:100%;height:100%;object-fit:cover;display:block}
@@ -144,9 +161,9 @@ details summary::-webkit-details-marker{display:none}
 <div id="md"></div>
 <nav id="nav">
 <button data-v="train" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Training</button>
-<button data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</button>
 <button data-v="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v18M5 3v5a3 3 0 0 0 6 0V3M18 21V3c-2.5 1.5-3.5 5-3.5 9H18"/></svg>Essen</button>
 <button data-v="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M5 15l4-4 4 3 6-7"/></svg>Fortschritt</button>
+<button data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</button>
 <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil</button>
 </nav>
 <script>
@@ -349,6 +366,15 @@ function addEx(id){
   S.cur.items.push({ex:id,sets:prev?prev.map(s=>({kg:s.kg,r:s.r,d:false})):[blank(),blank(),blank()]});
   save();closeM();render();
 }
+function finFx(c,thisW){
+  const pk=S.theme==='pink',sets=c.items.reduce((a,i)=>a+i.sets.length,0),min=Math.max(1,Math.round((c.end-c.start)/60000));
+  const d=document.createElement('div');d.id='fin';d.className=pk?'p':'g';d.setAttribute('role','dialog');d.setAttribute('aria-label','Training geschafft');
+  d.innerHTML=`<video src="fx/${pk?'kitty':'hulk'}.mp4" muted loop playsinline webkit-playsinline autoplay preload="auto"></video><div class="ft"><h2>Training geschafft!</h2><div class="fs"><div><b>${min}</b>Min.</div><div><b>${sets}</b>Sätze</div><div><b>${thisW}/${S.goal}</b>Woche</div></div><div class="fh">Tippen zum Schließen</div></div>`;
+  const v=d.querySelector('video');
+  d.onclick=()=>{d.classList.remove('on');setTimeout(()=>{try{v.pause()}catch(e){}d.remove()},350)};
+  const old=$('#fin');if(old)old.remove();
+  document.body.appendChild(d);v.play().catch(()=>{});requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('on')));
+}
 function finish(){
   const c=S.cur;
   const items=c.items.map(it=>({ex:it.ex,sets:it.sets.filter(s=>s.d)})).filter(it=>it.sets.length);
@@ -362,7 +388,7 @@ function finish(){
   ${goalHit?`<p style="color:var(--ok);font-weight:600">Wochenziel geschafft! Dein Streak steht jetzt bei ${after.cur} ${after.cur===1?'Woche':'Wochen'}.</p>`:`<p class="mut">Diese Woche: ${after.thisW} von ${S.goal}</p>`}
   ${ra!==rb?`<div class="rank card">${badge(ra)}<div><div class="mut small">Neuer Rang</div><h2>${ra[1]}</h2></div></div>`:''}
   <button class="pri wide" data-a="close">Fertig</button>`);
-  render();
+  render();finFx(c,after.thisW);
 }
 function prs(w){
   const out=[];
@@ -408,6 +434,54 @@ function vPlan(){
   <button class="wide" data-a="pday">+ Trainingstag hinzufügen</button>
   ${P.days.length?`<p class="mut small">Mit Wochentag schlägt dir die App an dem Tag das passende Training vor. Ohne geht sie deine Tage der Reihe nach durch. Sätze und Wiederholungen dürfen auch Text sein, z. B. „2-3“ oder „8-12“. Bei Cardio (Laufband, Treppensteiger usw.) trägst du stattdessen Minuten und z. B. Stufe oder Steigung ein. Beim Training startet die App dann mit der höheren Satzzahl.</p><button class="sm ghost del" data-a="preset">Plan zurücksetzen</button>`:''}`;
 }
+
+/* ---------- Barcode ---------- */
+let bcQ=null,bcP=null,bcBusy=false;
+function loadQ(){return window.Html5Qrcode?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='lib/html5-qrcode.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+function stopScan(){const q=bcQ;bcQ=null;if(q){try{q.stop().catch(()=>{}).then(()=>{try{q.clear()}catch(e){}})}catch(e){}}}
+async function openScan(){
+  bcBusy=false;
+  modal(`<div class="row sp"><h2>Barcode scannen</h2><button class="sm ghost" data-a="close">Schließen</button></div>
+  <div id="bcr" style="width:100%;min-height:220px;border-radius:16px;overflow:hidden;background:#000;margin:12px 0"></div>
+  <p class="mut small" id="bcmsg">Halte den Strichcode der Packung in den Rahmen.</p>
+  <form id="bcman" class="row" style="margin-top:8px"><input id="bcin" inputmode="numeric" placeholder="Nummer eintippen" aria-label="Barcode-Nummer" style="flex:1"><button class="sm">Suchen</button></form>`);
+  try{
+    await loadQ();if(!$('#bcr'))return;
+    const F=Html5QrcodeSupportedFormats;
+    bcQ=new Html5Qrcode('bcr',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],verbose:false});
+    await bcQ.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(w*.85),height:Math.floor(Math.min(h,w)*.45)})},c=>{if(!bcBusy){bcBusy=true;lookup(c)}},()=>{});
+  }catch(e){const m=$('#bcmsg');if(m)m.textContent='Die Kamera ließ sich nicht starten. Erlaube den Kamerazugriff oder tippe die Nummer unter dem Strichcode ein.'}
+}
+async function lookup(code){
+  code=String(code).replace(/\D/g,'');if(!code)return;
+  stopScan();
+  const cached=(S.bc||{})[code];
+  if(cached){showProd(code,cached);return}
+  modal(`<h2>Suche Produkt …</h2><p class="mut">${esc(code)}</p>`);
+  try{
+    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=product_name,product_name_de,brands,nutriments,serving_quantity');
+    const d=await r.json();const pr=d&&d.product,n=pr&&pr.nutriments||{};
+    let k=+n['energy-kcal_100g'];if(!(k>0)&&+n.energy_100g>0)k=+n.energy_100g/4.184;
+    if(!pr||!(k>0))throw 'nf';
+    const p={n:[(pr.product_name_de||pr.product_name||'').trim(),(pr.brands||'').split(',')[0].trim()].filter(Boolean).join(' · ')||'Produkt',k:Math.round(k),p:Math.round((+n.proteins_100g||0)*10)/10,g:Math.round(+pr.serving_quantity)||100};
+    (S.bc=S.bc||{})[code]=p;save();showProd(code,p);
+  }catch(e){
+    modal(`<h2>${e==='nf'?'Produkt nicht gefunden':'Keine Verbindung'}</h2><p>${e==='nf'?'Zu diesem Strichcode gibt es keine Nährwerte in der offenen Datenbank. Trag es einfach von Hand ein.':'Bist du online? Versuch es gleich nochmal.'}</p><p class="mut small">${esc(code)}</p><div class="row"><button class="pri" style="flex:1" data-a="bscan">Nochmal scannen</button><button style="flex:1" data-a="close">Schließen</button></div>`);
+  }
+}
+function bcCalc(){const p=bcP,g=num($('#bcg').value);return{k:Math.round(p.k*g/100),pr:Math.round(p.p*g/10)/10,g}}
+function showProd(code,p){
+  bcP=Object.assign({code},p);
+  modal(`<div class="row sp" style="flex-wrap:nowrap;align-items:flex-start;gap:10px"><h2 style="flex:1;min-width:0">${esc(p.n)}</h2><button class="sm ghost" data-a="close">Schließen</button></div>
+  <p class="mut small">Pro 100 g: ${fmtN(p.k)} kcal · ${String(p.p).replace('.',',')} g Protein</p>
+  <label class="small mut" style="display:block;margin-top:12px">Wie viel Gramm?<input id="bcg" inputmode="decimal" value="${p.g}"></label>
+  <div class="chips" style="margin-top:8px">${[...new Set([p.g,50,100,150,200])].map(g=>`<button type="button" data-a="bcg" data-g="${g}">${g} g</button>`).join('')}</div>
+  <div class="card" style="margin:12px 0;text-align:center"><b id="bck" style="font:700 28px 'Space Grotesk',sans-serif">–</b><div class="mut small" id="bcp"></div></div>
+  <button class="pri wide" data-a="bcadd">Eintragen</button>
+  <p class="mut small">Nährwerte aus Open Food Facts. Prüf sie kurz auf der Packung.</p>`);
+  bcUpd();
+}
+function bcUpd(){const el=$('#bcg');if(!el||!bcP)return;const c=bcCalc();$('#bck').textContent=fmtN(c.k)+' kcal';$('#bcp').textContent=String(c.pr).replace('.',',')+' g Protein';const b=$('[data-a=bcadd]');if(b)b.disabled=!(c.g>0)}
 
 /* ---------- Ernährung ---------- */
 function recentFoods(){const r=[],seen=new Set();Object.keys(S.food).sort().reverse().forEach(d=>S.food[d].slice().reverse().forEach(f=>{if(!seen.has(f.n)&&r.length<10){seen.add(f.n);r.push(f)}}));return r}
@@ -482,6 +556,7 @@ function vFood(){
   <div><div class="mut small">${over?'Über dem Ziel':'Noch übrig'}</div><h2 style="font-size:32px;${over?'color:var(--bad)':''}">${fmtN(Math.abs(g-k))} kcal</h2>
   ${S.prot?`<div class="mut small" style="margin-top:10px">Protein ${fmtN(p)} / ${fmtN(S.prot)} g</div><div class="meter"><i style="width:${Math.min(100,p/S.prot*100)}%;background:var(--blue)"></i></div>`:`<div class="mut small" style="margin-top:10px">Protein: ${fmtN(p)} g</div>`}</div></div>
   <label class="pri wide" style="display:flex;align-items:center;justify-content:center;gap:10px;border-radius:20px;min-height:64px;font-weight:700;margin-bottom:14px;cursor:pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Essen fotografieren <span class="ai">KI</span><input id="fphoto" type="file" accept="image/*" hidden></label>
+  <button class="wide" data-a="bscan" style="display:flex;align-items:center;justify-content:center;gap:10px;margin:-4px 0 14px;min-height:52px;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Barcode scannen</button>
   <form id="fadd" class="card"><h3 style="margin-bottom:10px">Eintragen</h3><div class="grid2"><input id="fn" placeholder="z. B. Haferflocken" aria-label="Lebensmittel" required><input id="fk" inputmode="numeric" placeholder="kcal" aria-label="Kalorien" required><input id="fp" inputmode="decimal" placeholder="Protein g" aria-label="Protein in Gramm"></div><button class="pri wide" style="margin-top:10px">Hinzufügen</button>
   ${recent.length?`<div class="mut small" style="margin:12px 0 6px">Schnell nochmal eintragen</div><div class="chips">${recent.map((f,i)=>`<button type="button" data-a="fre" data-i="${i}">${esc(f.n)} · ${esc(f.k)}</button>`).join('')}</div>`:''}</form>
   <div class="card"><h3>Einträge</h3>${list.length?`<ul class="list">${list.map(f=>`<li><span>${esc(f.n)}<br><span class="mut small">${esc(f.k)} kcal${num(f.p)?' · '+esc(f.p)+' g Protein':''}</span></span><button class="x" data-a="fdel" data-id="${f.id}" aria-label="Eintrag löschen">×</button></li>`).join('')}</ul>`:'<p class="mut">Noch nichts eingetragen.</p>'}</div>
@@ -598,7 +673,7 @@ function vMore(){
   <details class="card"><summary><div class="row sp"><h3>Alle Übungen</h3><span class="tag">${S.ex.length}</span></div></summary>${groups.map(g=>`<div class="mut small" style="margin-top:12px">${esc(g)}</div><ul class="list">${S.ex.filter(e=>e.g===g).map(e=>`<li><span>${esc(e.n)}</span>${e.c?`<button class="sm ghost del" data-a="delex" data-id="${e.id}">Löschen</button>`:''}</li>`).join('')}</ul>`).join('')}</details>
   <div class="card"><h3>Datensicherung</h3><p class="mut small">Deine Daten liegen nur auf diesem Gerät. Kopiere ab und zu eine Sicherung, z. B. in die Notizen-App.</p>
   <div class="row"><button class="sm" data-a="export">Sicherung kopieren</button><button class="sm ghost" data-a="import">Sicherung einfügen</button></div><div id="bk"></div></div>
-  <p class="mut small" style="text-align:center">App-Version 15.12. · Cardio</p>`;
+  <p class="mut small" style="text-align:center">App-Version 16.12. · Barcode + Abschluss</p>`;
 }
 
 /* ---------- Andere Aktivitäten ---------- */
@@ -623,7 +698,7 @@ const actsOn=k=>(S.act||[]).filter(a=>dk(a.t)===k);
 
 /* ---------- Dialoge ---------- */
 function modal(h){$('#md').innerHTML=`<div class="modal" data-a="bg"><div class="sheet" role="dialog">${h}</div></div>`}
-function closeM(){$('#md').innerHTML='';pickFor=null}
+function closeM(){stopScan();$('#md').innerHTML='';pickFor=null}
 function ask(q,ok,cb){askCb=cb;modal(`<h3>${esc(q)}</h3><div class="row" style="margin-top:16px"><button style="flex:1;color:#0A0A0B;background:var(--bad)" data-a="askok">${esc(ok)}</button><button style="flex:1" data-a="close">Abbrechen</button></div>`)}
 const norm=t=>String(t).toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[^a-z0-9°]+/g,' ').trim();
 function score(e,q){
@@ -700,11 +775,15 @@ document.addEventListener('click',e=>{
     aitog:()=>{aiItems[i].on=!aiItems[i].on;aiResult()},
     aiadd:()=>{const l=(S.food[foodDay]=S.food[foodDay]||[]);aiItems.filter(x=>x.on&&num(x.k)).forEach(x=>l.push({id:uid(),n:x.n+(x.g?' ('+x.g+' g)':''),k:num(x.k),p:num(x.p)||'',t:Date.now(),ai:1}));save();closeM();render()},
     askok:()=>{const c=askCb;askCb=null;closeM();c&&c()},
+    bscan:openScan,
+    bcg:()=>{$('#bcg').value=b.dataset.g;bcUpd()},
+    bcadd:()=>{const c=bcCalc();if(!(c.g>0))return;addFood(bcP.n+' ('+String(c.g).replace('.',',')+' g)',c.k,c.pr||'');closeM()},
     close:closeM,bg:closeM
   })[a]?.();
 });
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(t.id==='bcg'){bcUpd();return}
   if(t.dataset.ai){const x=aiItems[+t.dataset.i],f=t.dataset.ai;if(f==='n'){x.n=t.value;return}const v=num(t.value);
     if(f==='g'&&x.g>0&&v>0){const r=v/x.g;x.k=Math.round(x.k*r);x.p=Math.round(x.p*r);const c=t.closest('.card');c.querySelector('[data-ai=k]').value=x.k;c.querySelector('[data-ai=p]').value=x.p}
     x[f]=v;const b=document.querySelector('[data-a=aiadd]');if(b)b.textContent=aiItems.filter(y=>y.on).reduce((a,y)=>a+num(y.k),0)+' kcal eintragen';return}
@@ -720,6 +799,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{if(e.target.id==='pex'){progEx=e.target.value;render()}if(e.target.id==='fphoto'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';analyze(f)}});
 document.addEventListener('submit',e=>{
   e.preventDefault();const id=e.target.id;
+  if(id==='bcman'){lookup($('#bcin').value);return}
   if(id==='newex'){const n=$('#exn').value.trim();if(!n)return;S.ex.push({id:'c'+uid(),n,g:$('#exg').value,c:1});save();render()}
   if(id==='fadd'){const n=$('#fn').value.trim(),k=num($('#fk').value);if(!n||!k)return;addFood(n,k,num($('#fp').value)||'')}
   if(id==='actadd'){const v=x=>{const el=$(x);return el?num(el.value):0};const min=v('#ad');if(!min)return;const a={id:uid(),sp:actSp,t:fromDk(actDay)+(actDay===dk(Date.now())?Date.now()-fromDk(actDay):12*3600e3),min};
