@@ -101,6 +101,23 @@ details summary::-webkit-details-marker{display:none}
 .pl input{text-align:center;padding:6px 2px;min-height:40px}
 .x{width:40px;height:40px;min-height:40px;padding:0;background:none;color:var(--mut);font-size:20px}
 @media(max-width:400px){.ringwrap{grid-template-columns:118px minmax(0,1fr)}.ring,.ring svg{width:118px;height:118px}}
+#fin{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:center;opacity:0;transition:opacity .35s;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#fin.on{opacity:1}
+#fin video{display:block}
+#fin .ft{text-align:center;padding:0 22px}
+#fin h2{font:700 32px/1.1 "Space Grotesk",system-ui,sans-serif;margin-bottom:8px;transform:scale(.8);opacity:0;transition:all .45s .25s cubic-bezier(.2,1.5,.4,1)}
+#fin.on h2{transform:none;opacity:1}
+#fin .fs{display:flex;justify-content:center;gap:18px;font-size:14px;margin-bottom:14px}
+#fin .fs b{font:700 18px "Space Grotesk",sans-serif;display:block}
+#fin .fh{font-size:12px;opacity:.65}
+#fin.g{background:#000;color:#F4F4F5}
+#fin.g video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+#fin.g .ft{position:absolute;left:0;right:0;bottom:0;padding:110px 22px calc(var(--sab) + 30px);background:linear-gradient(transparent,rgba(0,0,0,.88) 45%)}
+#fin.g h2{color:#C8F135;text-shadow:0 0 24px rgba(200,241,53,.45)}
+#fin.p{background:#FCCFF5;color:#3B1530}
+#fin.p video{width:100%;max-width:520px;margin:-10% auto 0;aspect-ratio:900/840}
+#fin.p .ft{padding-top:8px}
+#fin.p .fh{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 30px)}
 #intro{position:fixed;inset:0;z-index:50;background:#000;transition:opacity .45s}
 #intro.out{opacity:0;pointer-events:none}
 #intro video{width:100%;height:100%;object-fit:cover;display:block}
@@ -349,6 +366,15 @@ function addEx(id){
   S.cur.items.push({ex:id,sets:prev?prev.map(s=>({kg:s.kg,r:s.r,d:false})):[blank(),blank(),blank()]});
   save();closeM();render();
 }
+function finFx(c,thisW){
+  const pk=S.theme==='pink',sets=c.items.reduce((a,i)=>a+i.sets.length,0),min=Math.max(1,Math.round((c.end-c.start)/60000));
+  const d=document.createElement('div');d.id='fin';d.className=pk?'p':'g';d.setAttribute('role','dialog');d.setAttribute('aria-label','Training geschafft');
+  d.innerHTML=`<video src="fx/${pk?'kitty':'hulk'}.mp4" muted loop playsinline webkit-playsinline autoplay preload="auto"></video><div class="ft"><h2>Training geschafft!</h2><div class="fs"><div><b>${min}</b>Min.</div><div><b>${sets}</b>Sätze</div><div><b>${thisW}/${S.goal}</b>Woche</div></div><div class="fh">Tippen zum Schließen</div></div>`;
+  const v=d.querySelector('video');
+  d.onclick=()=>{d.classList.remove('on');setTimeout(()=>{try{v.pause()}catch(e){}d.remove()},350)};
+  const old=$('#fin');if(old)old.remove();
+  document.body.appendChild(d);v.play().catch(()=>{});requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('on')));
+}
 function finish(){
   const c=S.cur;
   const items=c.items.map(it=>({ex:it.ex,sets:it.sets.filter(s=>s.d)})).filter(it=>it.sets.length);
@@ -362,7 +388,7 @@ function finish(){
   ${goalHit?`<p style="color:var(--ok);font-weight:600">Wochenziel geschafft! Dein Streak steht jetzt bei ${after.cur} ${after.cur===1?'Woche':'Wochen'}.</p>`:`<p class="mut">Diese Woche: ${after.thisW} von ${S.goal}</p>`}
   ${ra!==rb?`<div class="rank card">${badge(ra)}<div><div class="mut small">Neuer Rang</div><h2>${ra[1]}</h2></div></div>`:''}
   <button class="pri wide" data-a="close">Fertig</button>`);
-  render();
+  render();finFx(c,after.thisW);
 }
 function prs(w){
   const out=[];
@@ -647,7 +673,7 @@ function vMore(){
   <details class="card"><summary><div class="row sp"><h3>Alle Übungen</h3><span class="tag">${S.ex.length}</span></div></summary>${groups.map(g=>`<div class="mut small" style="margin-top:12px">${esc(g)}</div><ul class="list">${S.ex.filter(e=>e.g===g).map(e=>`<li><span>${esc(e.n)}</span>${e.c?`<button class="sm ghost del" data-a="delex" data-id="${e.id}">Löschen</button>`:''}</li>`).join('')}</ul>`).join('')}</details>
   <div class="card"><h3>Datensicherung</h3><p class="mut small">Deine Daten liegen nur auf diesem Gerät. Kopiere ab und zu eine Sicherung, z. B. in die Notizen-App.</p>
   <div class="row"><button class="sm" data-a="export">Sicherung kopieren</button><button class="sm ghost" data-a="import">Sicherung einfügen</button></div><div id="bk"></div></div>
-  <p class="mut small" style="text-align:center">App-Version 15.12. · Barcode</p>`;
+  <p class="mut small" style="text-align:center">App-Version 16.12. · Barcode + Abschluss</p>`;
 }
 
 /* ---------- Andere Aktivitäten ---------- */
