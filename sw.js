@@ -18,6 +18,7 @@ self.addEventListener('push',e=>{
       else{title='Heute schon trainiert?';body='Wenn nicht, geh wenigstens eine Runde spazieren oder starte ein kurzes Training.'}
     }else if(d.k==='am'){title='Guten Morgen!';body='Hast du deine Supplemente schon genommen?'}
     else if(d.k==='pm'){title='Guten Abend!';body='Denk an deine Abend-Supplemente.'}
+    else if(d.k==='test'){title='Test aus deiner Fitness-App';body='Es klappt! So sehen deine Erinnerungen aus.'}
     else{title=d.title||'Fitness';body=d.body||''}
     return self.registration.showNotification(title,{body,icon:'icon-192.png',badge:'icon-192.png',tag:d.k||'ft',data:{url:'./'}});
   }));

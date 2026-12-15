@@ -9,8 +9,8 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: 'am, train oder pm'
-        default: 'train'
+        description: 'test, am, train oder pm'
+        default: 'test'
 permissions: {}
 jobs:
   push:
