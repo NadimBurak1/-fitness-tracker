@@ -1,5 +1,5 @@
-const C='ft-v8';
-const F=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','intro.jpg',...['rookie','bronze','silber','gold','platin','diamant','champion','legende'].map(n=>'ranks/'+n+'.webp')];
+const C='ft-v10';
+const F=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','intro.jpg',...['rookie','bronze','silber','gold','platin','diamant','champion','legende'].map(n=>'ranks/'+n+'.webp'),'hero/lime.webp','hero/pink.webp'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='ft-state').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
@@ -18,6 +18,7 @@ self.addEventListener('push',e=>{
       else{title='Heute schon trainiert?';body='Wenn nicht, geh wenigstens eine Runde spazieren oder starte ein kurzes Training.'}
     }else if(d.k==='am'){title='Guten Morgen!';body='Hast du deine Supplemente schon genommen?'}
     else if(d.k==='pm'){title='Guten Abend!';body='Denk an deine Abend-Supplemente.'}
+    else if(d.k==='test'){title='Test aus deiner Fitness-App';body='Es klappt! So sehen deine Erinnerungen aus.'}
     else{title=d.title||'Fitness';body=d.body||''}
     return self.registration.showNotification(title,{body,icon:'icon-192.png',badge:'icon-192.png',tag:d.k||'ft',data:{url:'./'}});
   }));

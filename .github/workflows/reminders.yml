@@ -1,20 +1,22 @@
 name: Erinnerungen
 # Schickt Push-Benachrichtigungen an die Fitness-App.
 # Zeiten (deutsche Zeit): 7 Uhr Supplemente, 13 Uhr Training, 20 Uhr Supplemente.
-# Braucht zwei Repository-Secrets: VAPID_KEY und PUSH_SUB.
+# Braucht das Repository-Secret VAPID_KEY. Geräte stehen in push/subs.json (oder in den Secrets PUSH_SUB/PUSH_SUB2).
+# Läuft stündlich (Minute 17, GitHub verzögert volle Stunden oft) und sendet nur zur passenden Stunde.
 on:
   schedule:
-    - cron: '0 5,6,11,12,18,19 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       kind:
-        description: 'am, train oder pm'
-        default: 'train'
+        description: 'test, am, train oder pm'
+        default: 'test'
 permissions: {}
 jobs:
   push:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -23,6 +25,7 @@ jobs:
         env:
           VAPID_KEY: ${{ secrets.VAPID_KEY }}
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
+          PUSH_SUB2: ${{ secrets.PUSH_SUB2 }}
           KIND: ${{ github.event.inputs.kind }}
         run: |
           python - <<'PY'
@@ -36,16 +39,26 @@ jobs:
               kind = {7: 'am', 13: 'train', 20: 'pm'}.get(h, '')
           if not kind:
               print('Keine Erinnerung zu dieser Stunde'); sys.exit(0)
-          if not os.environ.get('VAPID_KEY') or not os.environ.get('PUSH_SUB'):
-              print('Secrets VAPID_KEY oder PUSH_SUB fehlen'); sys.exit(1)
-          raw = os.environ['PUSH_SUB'].strip()
-          subs = json.loads(raw)
-          subs = subs if isinstance(subs, list) else [subs]
+          if not os.environ.get('VAPID_KEY'):
+              print('Secret VAPID_KEY fehlt'); sys.exit(1)
+          subs = []
+          if os.path.exists('push/subs.json'):
+              subs += json.load(open('push/subs.json'))
+          for name in ('PUSH_SUB', 'PUSH_SUB2'):
+              raw = (os.environ.get(name) or '').strip()
+              if raw:
+                  v = json.loads(raw)
+                  subs += v if isinstance(v, list) else [v]
+          if not subs:
+              print('Kein Gerät eingetragen'); sys.exit(1)
+          bad = 0
           for s in subs:
               try:
                   webpush(s, json.dumps({'k': kind}), vapid_private_key=os.environ['VAPID_KEY'],
                           vapid_claims={'sub': 'mailto:fitness-app@users.noreply.github.com'}, ttl=3600)
                   print('gesendet:', kind)
               except WebPushException as e:
-                  print('Fehler:', e); sys.exit(1)
+                  print('Fehler:', e); bad += 1
+          if bad == len(subs):
+              sys.exit(1)
           PY
