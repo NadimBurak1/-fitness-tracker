@@ -1,7 +1,7 @@
 name: Erinnerungen
 # Schickt Push-Benachrichtigungen an die Fitness-App.
 # Zeiten (deutsche Zeit): 7 Uhr Supplemente, 13 Uhr Training, 20 Uhr Supplemente.
-# Braucht die Repository-Secrets VAPID_KEY und PUSH_SUB (optional PUSH_SUB2 fürs zweite iPhone).
+# Braucht das Repository-Secret VAPID_KEY. Geräte stehen in push/subs.json (oder in den Secrets PUSH_SUB/PUSH_SUB2).
 # Läuft stündlich (Minute 17, GitHub verzögert volle Stunden oft) und sendet nur zur passenden Stunde.
 on:
   schedule:
@@ -16,6 +16,7 @@ jobs:
   push:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -38,14 +39,18 @@ jobs:
               kind = {7: 'am', 13: 'train', 20: 'pm'}.get(h, '')
           if not kind:
               print('Keine Erinnerung zu dieser Stunde'); sys.exit(0)
-          if not os.environ.get('VAPID_KEY') or not os.environ.get('PUSH_SUB'):
-              print('Secrets VAPID_KEY oder PUSH_SUB fehlen'); sys.exit(1)
+          if not os.environ.get('VAPID_KEY'):
+              print('Secret VAPID_KEY fehlt'); sys.exit(1)
           subs = []
+          if os.path.exists('push/subs.json'):
+              subs += json.load(open('push/subs.json'))
           for name in ('PUSH_SUB', 'PUSH_SUB2'):
               raw = (os.environ.get(name) or '').strip()
               if raw:
                   v = json.loads(raw)
                   subs += v if isinstance(v, list) else [v]
+          if not subs:
+              print('Kein Gerät eingetragen'); sys.exit(1)
           bad = 0
           for s in subs:
               try:
