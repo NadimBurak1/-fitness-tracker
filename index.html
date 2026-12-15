@@ -161,7 +161,8 @@ const LIB={
 'Beine hinten & Po':['Beinbeuger liegend|leg curl lying','Beinbeuger sitzend|leg curl seated','Beinbeuger stehend einbeinig|leg curl standing','Rumänisches Kreuzheben|rdl romanian deadlift','Rumänisches Kreuzheben Kurzhantel|rdl romanian deadlift','Kreuzheben gestreckte Beine|stiff leg deadlift','Hip Thrust|hip thrust langhantel','Hip Thrust Maschine|hip thrust','Glute Bridge|hüftheben','Abduktoren Maschine|abduction hip outer','Adduktoren Maschine|adduction hip inner','Kickbacks Kabel (Po)|glute kickback','Good Mornings|good morning','Nordic Curls|nordic hamstring'],
 'Waden':['Wadenheben stehend|calf raise','Wadenheben sitzend|calf raise seated','Wadenheben Beinpresse|calf raise leg press','Wadenheben Smith-Maschine|calf raise'],
 'Core':['Plank (Sek.)|unterarmstütz','Seitstütz (Sek.)|side plank','Crunches|bauch','Kabel-Crunches|cable crunch bauch','Bauchmaschine|ab crunch machine','Beinheben|leg raise bauch','Beinheben hängend|hanging leg raise bauch','Russian Twists|bauch','Ab Wheel|bauchroller','Woodchopper Kabel|holzhacker bauch','Dead Bug|bauch'],
-'Unterarme':['Unterarmcurls|wrist curl','Reverse Curls|curl obergriff','Farmer\'s Walk (Sek.)|farmers carry']
+'Unterarme':['Unterarmcurls|wrist curl','Reverse Curls|curl obergriff','Farmer\'s Walk (Sek.)|farmers carry'],
+'Cardio':['Laufband Gehen|treadmill walk','Laufband Joggen|treadmill run laufen','Laufband Steigung (Incline Walk)|treadmill incline 12 3 30','Laufband Intervalle|treadmill hiit sprint','Treppensteiger (Stairmaster)|stairmaster treppe stufen','Stepper|stepper treppe','Crosstrainer|elliptical ellipsentrainer','Ergometer (Fahrrad)|bike fahrrad rad','Liegeergometer|recumbent bike fahrrad','Spinning / Indoor Cycling|spinning bike rad','Air Bike (Assault Bike)|assault bike airbike','Rudergerät|rower rowing ergo','SkiErg|ski erg','Seilspringen|jump rope springseil','Battle Ropes|seile','Schlitten schieben (Sled Push)|sled prowler','Burpees|hiit','Mountain Climbers|hiit','Jumping Jacks|hampelmann','Boxsack|boxen boxing','HIIT-Kurs|kurs intervall','Zumba / Aerobic-Kurs|kurs tanzen','Schwimmen (Bahnen)|swim pool']
 };
 const DEF=Object.entries(LIB).flatMap(([g,l])=>l.map(x=>{const [n,a]=x.split('|');return [n,g,a||'']}));
 const RENAME={'Bankdrücken':'Bankdrücken Langhantel','Schrägbankdrücken':'Schrägbankdrücken Langhantel','Butterfly':'Butterfly Maschine','Kniebeugen':'Kniebeugen Langhantel','Beinpresse':'Beinpresse 45°','Ausfallschritte':'Ausfallschritte Kurzhantel','Beinstrecker':'Beinstrecker Maschine','Beinbeuger':'Beinbeuger liegend','Wadenheben':'Wadenheben stehend','Latziehen':'Latzug breit','Kabelrudern':'Kabelrudern sitzend (enger Griff)','Schulterdrücken':'Schulterdrücken Kurzhantel','Seitheben':'Seitheben Kurzhantel','Bizepscurls':'Bizepscurls Kurzhantel','Hammercurls':'Hammercurls Kurzhantel','Trizepsdrücken':'Trizepsdrücken Kabel (Seil)','Dips':'Dips Barren'};
@@ -219,6 +220,9 @@ const num=v=>+String(v??'').replace(',','.')||0;
 const dur=ms=>{const m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
 const vol=w=>w.items.reduce((a,it)=>a+it.sets.filter(s=>s.d).reduce((b,s)=>b+num(s.kg)*num(s.r),0),0);
 const e1rm=(kg,r)=>r>0&&kg>0?kg*(1+r/30):0;
+const isC=id=>{const e=S.ex.find(x=>x.id===id);return !!e&&e.g==='Cardio'};
+const blankC=()=>({m:'',km:'',lv:'',d:false});
+const fmtSet=s=>s.m!=null?[s.m?esc(s.m)+' min':'',s.km?esc(String(s.km).replace('.',','))+' km':'',s.lv?'Stufe '+esc(s.lv):''].filter(Boolean).join(' · '):esc(s.kg)+'×'+esc(s.r);
 const lastSets=id=>{for(let i=S.w.length-1;i>=0;i--){const it=S.w[i].items.find(x=>x.ex===id);if(it){const d=it.sets.filter(s=>s.d);if(d.length)return d}}return null};
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fromDk=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getTime()};
@@ -297,14 +301,20 @@ function vWork(){
   ${c.items.length?'':'<div class="empty">Noch keine Übung. Füge unten die erste hinzu.</div>'}
   ${c.items.map((it,i)=>{const prev=lastSets(it.ex);return `<div class="card">
     <div class="row sp" style="flex-wrap:nowrap;align-items:flex-start"><div><div class="small" style="color:var(--acc);font-weight:600">Übung ${i+1} von ${c.items.length}</div><h3 style="font-size:22px;margin-top:2px">${esc(exN(it.ex))}</h3>${it.tgt?`<div class="mut small">Ziel: ${esc(it.tgt)}</div>`:''}</div><button class="x" data-a="rmex" data-i="${i}" aria-label="Übung entfernen">×</button></div>
+    ${it.c?`<div class="sets" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 48px"><span class="h" style="text-align:center">Minuten</span><span class="h" style="text-align:center">km</span><span class="h" style="text-align:center">Stufe</span><span></span>
+      ${it.sets.map((s,j)=>`<input inputmode="numeric" data-f="m" data-i="${i}" data-j="${j}" value="${esc(s.m)}" placeholder="${prev&&prev[0]&&prev[0].m?esc(prev[0].m):'–'}" aria-label="Minuten">
+      <input inputmode="decimal" data-f="km" data-i="${i}" data-j="${j}" value="${esc(s.km)}" placeholder="${prev&&prev[0]&&prev[0].km?esc(prev[0].km):'–'}" aria-label="Strecke in km">
+      <input data-f="lv" data-i="${i}" data-j="${j}" value="${esc(s.lv)}" placeholder="${prev&&prev[0]&&prev[0].lv?esc(prev[0].lv):'–'}" aria-label="Stufe oder Steigung">
+      <button class="chk ${s.d?'done':''}" data-a="done" data-i="${i}" data-j="${j}" aria-label="Erledigt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`).join('')}</div>
+    ${prev?`<div class="prev" style="margin-top:6px">Letztes Mal: ${prev.map(fmtSet).join(', ')}</div>`:''}`:`
     <div class="sets"><span class="h">Satz</span><span class="h" style="text-align:center">kg</span><span class="h" style="text-align:center">Wdh.</span><span></span>
     ${it.sets.map((s,j)=>`<span class="n">${j+1}</span>
       <input inputmode="decimal" data-f="kg" data-i="${i}" data-j="${j}" value="${esc(s.kg)}" placeholder="${prev&&prev[j]?esc(prev[j].kg):'0'}" aria-label="Gewicht Satz ${j+1}">
       <input inputmode="numeric" data-f="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" placeholder="${prev&&prev[j]?esc(prev[j].r):'0'}" aria-label="Wiederholungen Satz ${j+1}">
       <button class="chk ${s.d?'done':''}" data-a="done" data-i="${i}" data-j="${j}" aria-label="Satz erledigt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`).join('')}
     </div>
-    ${prev?`<div class="prev" style="margin-top:6px">Letztes Mal: ${prev.map(s=>esc(s.kg)+'×'+esc(s.r)).join(', ')}</div>`:''}
-    <div class="row" style="margin-top:10px"><button class="sm" data-a="addset" data-i="${i}" style="background:none;border:1px dashed #3A3B42">+ Satz</button>${it.sets.length>1?`<button class="sm ghost" data-a="rmset" data-i="${i}">− Satz</button>`:''}</div>
+    ${prev?`<div class="prev" style="margin-top:6px">Letztes Mal: ${prev.map(fmtSet).join(', ')}</div>`:''}
+    <div class="row" style="margin-top:10px"><button class="sm" data-a="addset" data-i="${i}" style="background:none;border:1px dashed #3A3B42">+ Satz</button>${it.sets.length>1?`<button class="sm ghost" data-a="rmset" data-i="${i}">− Satz</button>`:''}</div>`}
   </div>`}).join('')}
   <button class="wide" data-a="pick" style="margin-bottom:10px;background:none;border:1px dashed #3A3B42">+ Übung hinzufügen</button>
   <div class="row" style="margin-top:6px"><button class="pri" style="flex:1;min-height:56px;border-radius:28px;font-size:17px" data-a="finish">Training beenden</button><button class="ghost del" data-a="cancel">Verwerfen</button></div>
@@ -314,13 +324,14 @@ const blank=()=>({kg:'',r:'',d:false});
 function setsFor(id,n,reps){const prev=lastSets(id);return Array.from({length:n},(_,j)=>{const p=prev&&(prev[j]||prev[prev.length-1]);return {kg:p?p.kg:'',r:String(reps||'').match(/^\d+$/)?reps:(p?p.r:''),d:false}})}
 function startW(from,day){
   let items=[];
-  if(day)items=day.items.map(x=>({ex:x.ex,tgt:x.s+' × '+x.r,sets:setsFor(x.ex,Math.min(10,Math.max(1,...(String(x.s).match(/\d+/g)||[3]).map(Number))),x.r)}));
-  else if(from)items=from.items.map(it=>({ex:it.ex,sets:it.sets.filter(s=>s.d).map(s=>({kg:s.kg,r:s.r,d:false}))})).map(it=>it.sets.length?it:{ex:it.ex,sets:[blank()]});
+  if(day)items=day.items.map(x=>isC(x.ex)?{ex:x.ex,c:1,tgt:[x.s?x.s+' Min':'',x.r||''].filter(Boolean).join(' · '),sets:[Object.assign(blankC(),{m:String(x.s||'').match(/^\d+$/)?String(x.s):''})]}:({ex:x.ex,tgt:x.s+' × '+x.r,sets:setsFor(x.ex,Math.min(10,Math.max(1,...(String(x.s).match(/\d+/g)||[3]).map(Number))),x.r)}));
+  else if(from)items=from.items.map(it=>isC(it.ex)?{ex:it.ex,c:1,sets:[Object.assign(blankC(),{m:(it.sets[0]||{}).m||'',km:(it.sets[0]||{}).km||'',lv:(it.sets[0]||{}).lv||''})]}:({ex:it.ex,sets:it.sets.filter(s=>s.d).map(s=>({kg:s.kg,r:s.r,d:false}))})).map(it=>it.sets.length?it:{ex:it.ex,sets:[blank()]});
   S.cur={id:uid(),name:day?day.name:from?from.name:'Training '+new Date().toLocaleDateString('de-DE',{weekday:'long'}),day:day?day.id:from?from.day:null,start:Date.now(),items};
   save();go('train');
 }
 function addEx(id){
-  if(pickFor){dayById(pickFor).items.push({ex:id,s:3,r:'10'});save();closeM();render();return}
+  if(pickFor){dayById(pickFor).items.push(isC(id)?{ex:id,s:'30',r:''}:{ex:id,s:3,r:'10'});save();closeM();render();return}
+  if(isC(id)){S.cur.items.push({ex:id,c:1,sets:[blankC()]});save();closeM();render();return}
   const prev=lastSets(id);
   S.cur.items.push({ex:id,sets:prev?prev.map(s=>({kg:s.kg,r:s.r,d:false})):[blank(),blank(),blank()]});
   save();closeM();render();
@@ -378,11 +389,11 @@ function vPlan(){
     <div class="grid2" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><input data-pd="name" data-d="${d.id}" value="${esc(d.name)}" placeholder="z. B. Push" aria-label="Name des Tages" style="font-weight:600">
     <select data-pd="wd" data-d="${d.id}" aria-label="Wochentag"><option value="">Kein fester Tag</option>${[1,2,3,4,5,6,0].map(w=>`<option value="${w}" ${d.wd===w?'selected':''}>${WD[w]}</option>`).join('')}</select></div>
     ${d.items.length?`<div class="pl mut small" style="border:0;padding-bottom:0"><span>Übung</span><span style="text-align:center">Sätze</span><span style="text-align:center">Wdh.</span><span></span></div>`:'<p class="mut small">Noch keine Übungen an diesem Tag.</p>'}
-    ${d.items.map((x,xi)=>`<div class="pl"><span>${esc(exN(x.ex))}</span><input data-pi="s" placeholder="z. B. 2-3" data-d="${d.id}" data-x="${xi}" value="${esc(x.s)}" aria-label="Sätze"><input data-pi="r" placeholder="z. B. 8-12" data-d="${d.id}" data-x="${xi}" value="${esc(x.r)}" aria-label="Wiederholungen"><button class="x" data-a="prm" data-id="${d.id}" data-x="${xi}" aria-label="Übung entfernen">×</button></div>`).join('')}
+    ${d.items.map((x,xi)=>`<div class="pl"><span>${esc(exN(x.ex))}</span>${isC(x.ex)?`<input data-pi="s" placeholder="Min." inputmode="numeric" data-d="${d.id}" data-x="${xi}" value="${esc(x.s)}" aria-label="Minuten"><input data-pi="r" placeholder="z. B. Stufe 8" data-d="${d.id}" data-x="${xi}" value="${esc(x.r)}" aria-label="Stufe, Steigung oder Strecke">`:`<input data-pi="s" placeholder="z. B. 2-3" data-d="${d.id}" data-x="${xi}" value="${esc(x.s)}" aria-label="Sätze"><input data-pi="r" placeholder="z. B. 8-12" data-d="${d.id}" data-x="${xi}" value="${esc(x.r)}" aria-label="Wiederholungen">`}<button class="x" data-a="prm" data-id="${d.id}" data-x="${xi}" aria-label="Übung entfernen">×</button></div>`).join('')}
     <div class="row" style="margin-top:12px"><button class="sm" data-a="padd" data-id="${d.id}">+ Übung</button>${d.items.length?`<button class="sm pri" data-a="startday" data-id="${d.id}">Jetzt trainieren</button>`:''}<button class="sm ghost del" data-a="pdel" data-id="${d.id}" style="margin-left:auto">Tag löschen</button></div>
   </div>`).join('')}
   <button class="wide" data-a="pday">+ Trainingstag hinzufügen</button>
-  ${P.days.length?`<p class="mut small">Mit Wochentag schlägt dir die App an dem Tag das passende Training vor. Ohne geht sie deine Tage der Reihe nach durch. Sätze und Wiederholungen dürfen auch Text sein, z. B. „2-3“ oder „8-12“. Beim Training startet die App dann mit der höheren Satzzahl.</p><button class="sm ghost del" data-a="preset">Plan zurücksetzen</button>`:''}`;
+  ${P.days.length?`<p class="mut small">Mit Wochentag schlägt dir die App an dem Tag das passende Training vor. Ohne geht sie deine Tage der Reihe nach durch. Sätze und Wiederholungen dürfen auch Text sein, z. B. „2-3“ oder „8-12“. Bei Cardio (Laufband, Treppensteiger usw.) trägst du stattdessen Minuten und z. B. Stufe oder Steigung ein. Beim Training startet die App dann mit der höheren Satzzahl.</p><button class="sm ghost del" data-a="preset">Plan zurücksetzen</button>`:''}`;
 }
 
 /* ---------- Ernährung ---------- */
@@ -467,7 +478,7 @@ function vFood(){
 }
 
 /* ---------- Fortschritt ---------- */
-function exUsed(){const m=new Map();S.w.forEach(w=>w.items.forEach(it=>m.set(it.ex,(m.get(it.ex)||0)+1)));return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+function exUsed(){const m=new Map();S.w.forEach(w=>w.items.forEach(it=>!isC(it.ex)&&m.set(it.ex,(m.get(it.ex)||0)+1)));return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 function series(id){return S.w.map(w=>{const it=w.items.find(i=>i.ex===id);if(!it)return null;let best=0,top=0,v=0;it.sets.forEach(s=>{best=Math.max(best,e1rm(num(s.kg),num(s.r)));top=Math.max(top,num(s.kg));v+=num(s.kg)*num(s.r)});return {t:w.start,best,top,v,reps:Math.max(...it.sets.map(s=>num(s.r)))}}).filter(Boolean)}
 function vProg(){
   const seg=`<div class="seg">${[['cal','Kalender'],['kraft','Kraft'],['hist','Verlauf'],['bw','Gewicht']].map(([k,l])=>`<button class="${progTab===k?'on':''}" data-a="ptab" data-k="${k}">${l}</button>`).join('')}</div>`;
@@ -505,7 +516,7 @@ function vCal(){
   <div class="lg"><span><i style="background:var(--acc)"></i>Training</span><span><i style="background:#FFB547"></i>Aktivität</span><span><i style="background:var(--blue)"></i>Kalorien im Ziel</span><span><i style="background:var(--bad)"></i>über dem Ziel</span></div></div>
   <h2 style="margin:6px 0 12px">${calDay===today?'Heute':esc(new Date(fromDk(calDay)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}</h2>
   <div class="card"><div class="row sp"><h3>Training</h3>${ws.length?`<span class="tag" style="color:var(--on);background:var(--acc)">trainiert</span>`:'<span class="tag">kein Training</span>'}</div>
-  ${ws.map(w=>`<div style="margin-top:10px"><b>${esc(w.name)}</b> <span class="mut small">${dur((w.end||w.start)-w.start)} · ${fmtN(vol(w))} kg</span><ul class="list">${w.items.map(it=>`<li><span>${esc(exN(it.ex))}</span><span class="mut small" style="text-align:right">${it.sets.map(s=>esc(s.kg)+'×'+esc(s.r)).join(', ')}</span></li>`).join('')}</ul></div>`).join('')}</div>
+  ${ws.map(w=>`<div style="margin-top:10px"><b>${esc(w.name)}</b> <span class="mut small">${dur((w.end||w.start)-w.start)} · ${fmtN(vol(w))} kg</span><ul class="list">${w.items.map(it=>`<li><span>${esc(exN(it.ex))}</span><span class="mut small" style="text-align:right">${it.sets.map(fmtSet).join(', ')}</span></li>`).join('')}</ul></div>`).join('')}</div>
   <div class="card"><div class="row sp"><h3>Ernährung</h3>${fl.length?`<span class="tag" style="color:${k<=S.kcal?'var(--blue)':'var(--bad)'}">${fmtN(k)} / ${fmtN(S.kcal)} kcal</span>`:''}</div>
   ${fl.length?`<div class="meter"><i style="width:${Math.min(100,k/S.kcal*100)}%;background:${k<=S.kcal?'var(--blue)':'var(--bad)'}"></i></div><ul class="list" style="margin-top:6px">${fl.map(f=>`<li><span>${esc(f.n)}</span><span class="mut small">${esc(f.k)} kcal${num(f.p)?' · '+esc(f.p)+' g':''}</span></li>`).join('')}</ul><p class="mut small">Protein gesamt: ${fmtN(p)} g</p>`:'<p class="mut">Nichts eingetragen.</p>'}
   <button class="sm" data-a="cfood">${fl.length?'Bearbeiten':'Für diesen Tag eintragen'}</button></div>
@@ -521,7 +532,7 @@ function vHist(){
   <div class="bars">${ws.map(([s,n])=>`<div><span>${n||''}</span><i class="${n?(n>=S.goal?'ok':''):'z'}" style="height:${n/mx*100}%"></i><span>${new Date(s).getDate()}.${new Date(s).getMonth()+1}.</span></div>`).join('')}</div>
   <p class="mut small">Grün heißt Wochenziel erreicht.</p></div>
   ${S.w.slice().reverse().map(w=>`<details class="card"><summary><div class="row sp"><div><h3>${esc(w.name)}</h3><div class="mut small">${fmtD(w.start)} · ${dur((w.end||w.start)-w.start)} · ${fmtN(vol(w))} kg</div></div><span class="tag">${w.items.length} Üb.</span></div></summary>
-    <ul class="list" style="margin-top:8px">${w.items.map(it=>`<li><span>${esc(exN(it.ex))}</span><span class="mut small" style="text-align:right">${it.sets.map(s=>esc(s.kg)+'×'+esc(s.r)).join(', ')}</span></li>`).join('')}</ul>
+    <ul class="list" style="margin-top:8px">${w.items.map(it=>`<li><span>${esc(exN(it.ex))}</span><span class="mut small" style="text-align:right">${it.sets.map(fmtSet).join(', ')}</span></li>`).join('')}</ul>
     <div class="row" style="margin-top:10px"><button class="sm" data-a="repeat" data-id="${w.id}">Wiederholen</button><button class="sm ghost del" data-a="delw" data-id="${w.id}">Löschen</button></div></details>`).join('')}`;
 }
 function vBw(){
@@ -574,7 +585,7 @@ function vMore(){
   <details class="card"><summary><div class="row sp"><h3>Alle Übungen</h3><span class="tag">${S.ex.length}</span></div></summary>${groups.map(g=>`<div class="mut small" style="margin-top:12px">${esc(g)}</div><ul class="list">${S.ex.filter(e=>e.g===g).map(e=>`<li><span>${esc(e.n)}</span>${e.c?`<button class="sm ghost del" data-a="delex" data-id="${e.id}">Löschen</button>`:''}</li>`).join('')}</ul>`).join('')}</details>
   <div class="card"><h3>Datensicherung</h3><p class="mut small">Deine Daten liegen nur auf diesem Gerät. Kopiere ab und zu eine Sicherung, z. B. in die Notizen-App.</p>
   <div class="row"><button class="sm" data-a="export">Sicherung kopieren</button><button class="sm ghost" data-a="import">Sicherung einfügen</button></div><div id="bk"></div></div>
-  <p class="mut small" style="text-align:center">App-Version 15.12. · Erinnerungen</p>`;
+  <p class="mut small" style="text-align:center">App-Version 15.12. · Cardio</p>`;
 }
 
 /* ---------- Andere Aktivitäten ---------- */
@@ -634,7 +645,7 @@ document.addEventListener('click',e=>{
     addset:()=>{const it=S.cur.items[i],l=it.sets[it.sets.length-1]||{};it.sets.push({kg:l.kg||'',r:l.r||'',d:false});save();render()},
     rmset:()=>{S.cur.items[i].sets.pop();save();render()},
     rmex:()=>{S.cur.items.splice(i,1);save();render()},
-    done:()=>{const s=S.cur.items[i].sets[j];if(!s.d){document.querySelectorAll(`input[data-i="${i}"][data-j="${j}"]`).forEach(x=>{if(!s[x.dataset.f]&&x.placeholder&&x.placeholder!=='0')s[x.dataset.f]=x.placeholder})}s.d=!s.d;save();render();if(s.d)startRest()},
+    done:()=>{const s=S.cur.items[i].sets[j];if(!s.d){document.querySelectorAll(`input[data-i="${i}"][data-j="${j}"]`).forEach(x=>{if(!s[x.dataset.f]&&x.placeholder&&x.placeholder!=='0'&&x.placeholder!=='–')s[x.dataset.f]=x.placeholder})}s.d=!s.d;save();render();if(s.d&&s.m==null)startRest()},
     finish,
     cancel:()=>ask('Training verwerfen? Die Eingaben gehen verloren.','Verwerfen',()=>{S.cur=null;stopRest();save();render()}),
     'rest+':()=>{restEnd+=15000;restLen=Math.max(restLen,Math.ceil((restEnd-Date.now())/1000));updTimer()},

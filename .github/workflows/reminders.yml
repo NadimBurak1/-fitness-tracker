@@ -1,10 +1,11 @@
 name: Erinnerungen
 # Schickt Push-Benachrichtigungen an die Fitness-App.
 # Zeiten (deutsche Zeit): 7 Uhr Supplemente, 13 Uhr Training, 20 Uhr Supplemente.
-# Braucht zwei Repository-Secrets: VAPID_KEY und PUSH_SUB.
+# Braucht die Repository-Secrets VAPID_KEY und PUSH_SUB (optional PUSH_SUB2 fürs zweite iPhone).
+# Läuft stündlich (Minute 17, GitHub verzögert volle Stunden oft) und sendet nur zur passenden Stunde.
 on:
   schedule:
-    - cron: '0 5,6,11,12,18,19 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       kind:
@@ -23,6 +24,7 @@ jobs:
         env:
           VAPID_KEY: ${{ secrets.VAPID_KEY }}
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
+          PUSH_SUB2: ${{ secrets.PUSH_SUB2 }}
           KIND: ${{ github.event.inputs.kind }}
         run: |
           python - <<'PY'
@@ -38,14 +40,20 @@ jobs:
               print('Keine Erinnerung zu dieser Stunde'); sys.exit(0)
           if not os.environ.get('VAPID_KEY') or not os.environ.get('PUSH_SUB'):
               print('Secrets VAPID_KEY oder PUSH_SUB fehlen'); sys.exit(1)
-          raw = os.environ['PUSH_SUB'].strip()
-          subs = json.loads(raw)
-          subs = subs if isinstance(subs, list) else [subs]
+          subs = []
+          for name in ('PUSH_SUB', 'PUSH_SUB2'):
+              raw = (os.environ.get(name) or '').strip()
+              if raw:
+                  v = json.loads(raw)
+                  subs += v if isinstance(v, list) else [v]
+          bad = 0
           for s in subs:
               try:
                   webpush(s, json.dumps({'k': kind}), vapid_private_key=os.environ['VAPID_KEY'],
                           vapid_claims={'sub': 'mailto:fitness-app@users.noreply.github.com'}, ttl=3600)
                   print('gesendet:', kind)
               except WebPushException as e:
-                  print('Fehler:', e); sys.exit(1)
+                  print('Fehler:', e); bad += 1
+          if bad == len(subs):
+              sys.exit(1)
           PY
