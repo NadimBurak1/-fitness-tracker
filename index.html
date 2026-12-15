@@ -243,7 +243,18 @@ function render(){
 }
 
 /* ---------- Streaks & Ränge ---------- */
-function weekCounts(){const m=new Map(),seen=new Set();S.w.forEach(w=>{const k=dk(w.start);if(seen.has(k))return;seen.add(k);const ws=weekStart(w.start);m.set(ws,(m.get(ws)||0)+1)});return m}
+/* Ersatz: Aktivitäten zählen halbe (1) oder ganze (2) Gymtage, max. 1 Gymtag pro Woche */
+const BALL=['soccer','basket','tennis','padel','volley','box','climb','swim','bike','ski','row','dance'];
+function actHalves(a){const st=num(a.steps),mi=num(a.min),km=num(a.km);
+  if(a.sp==='hike')return (st>=15000||mi>=120)?2:(st>=10000||mi>=60)?1:0;
+  if(a.sp==='walk')return st>=10000?1:0;
+  if(a.sp==='run')return (mi>=30||km>=5)?1:0;
+  if(BALL.includes(a.sp))return mi>=60?1:0;
+  return 0}
+function actRule(a){return {walk:'Ab 10.000 Schritten zählt ein Spaziergang als ½ Gymtag.',hike:'Wandern ab 10.000 Schritten oder 1 Std. = ½ Gymtag, ab 15.000 Schritten oder 2 Std. = 1 Gymtag.',run:'Joggen ab 30 Min. oder 5 km = ½ Gymtag.'}[a]||(BALL.includes(a)?'Ab 60 Min. zählt das als ½ Gymtag.':'Zählt nicht fürs Wochenziel.')}
+function bonusWeeks(){const h=new Map();(S.act||[]).forEach(a=>{const v=actHalves(a);if(v){const ws=weekStart(a.t);h.set(ws,(h.get(ws)||0)+v)}});return h}
+function weekCounts(){const m=new Map(),seen=new Set();S.w.forEach(w=>{const k=dk(w.start);if(seen.has(k))return;seen.add(k);const ws=weekStart(w.start);m.set(ws,(m.get(ws)||0)+1)});
+  bonusWeeks().forEach((h,ws)=>{const r=Math.min(1,Math.floor(h/2));if(r)m.set(ws,(m.get(ws)||0)+r)});return m}
 function streakInfo(){
   const m=weekCounts(),g=S.goal,now=weekStart(Date.now());
   let ws=now,cur=0;
@@ -279,7 +290,7 @@ function vHome(){
   return `<div class="wk"><div class="row sp" style="flex-wrap:nowrap"><div><div class="mut small" style="font-weight:500">Wochenziel</div><div class="big">${st.thisW}<span>/${g}</span></div>
   <div class="mut small" style="margin-top:6px">${left<=0?'Ziel erreicht. Diese Woche zählt für deinen Streak.':`Noch ${left} ${left===1?'Training':'Trainings'} bis Sonntag`}</div></div>
   <svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="${Math.round(pct*100)} Prozent vom Wochenziel" style="flex:none"><circle cx="42" cy="42" r="34" fill="none" stroke="#26272C" stroke-width="10"/><circle cx="42" cy="42" r="34" fill="none" stroke="${ACC()}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" stroke-opacity="${pct?1:0}" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="18" font-weight="700" fill="#F4F4F5">${Math.round(pct*100)}%</text></svg></div>
-  <div class="days">${days}</div></div>
+  <div class="days">${days}</div>${(()=>{const h=bonusWeeks().get(ws)||0;return h?`<div class="small" style="margin-top:14px;color:var(--acc);font-weight:600">${h>=2?'Aktivitäten ersetzen diese Woche 1 Gymtag':'Aktivitäten: ½ Gymtag gesammelt, noch ½ bis zum Ersatztag'}</div>`:''})()}</div>
   ${nd?`<button class="go" data-a="startday" data-id="${nd.id}"><div class="k">${td?'Heute dran':'Als Nächstes'}</div><div class="n">${esc(nd.name)}</div><div class="m">${nd.items.length} ${nd.items.length===1?'Übung':'Übungen'}</div>
     ${nd.items.length?`<div class="cs">${nd.items.slice(0,3).map(x=>`<span>${esc(exN(x.ex))}</span>`).join('')}${nd.items.length>3?`<span>+${nd.items.length-3}</span>`:''}</div>`:''}
     <span class="pl2" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="${ACC()}"><path d="M7 4.5v15l13-7.5z"/></svg></span></button>`
@@ -570,7 +581,7 @@ function vMore(){
   ${nx?`<div class="meter" style="height:10px;margin-top:14px"><i style="width:${Math.min(100,(st.cur-r[0])/(nx[0]-r[0])*100)}%"></i></div><div class="row sp mut small" style="margin-top:6px"><span>${r[1]} · ${r[0]}</span><span>${nx[1]} · ${nx[0]} Wochen</span></div>`:''}</div>
   <div class="mut small" style="font-weight:600;margin:0 4px">Alle Ränge · Wochen in Folge mit Ziel</div>
   <div class="ranks">${RANKS.map(x=>`<div class="${x===r?'cur':st.cur<x[0]?'lo':''}">${badge(x,'')}<b>${x[1]}</b><small>${x[0]?x[0]+' Wo.':'Start'}</small></div>`).join('')}</div>
-  <p class="mut small" style="margin:6px 4px 16px">Jede Woche mit erreichtem Ziel verlängert deinen Streak. Verpasst du eine Woche, beginnt er von vorn.</p>
+  <p class="mut small" style="margin:6px 4px 16px">Jede Woche mit erreichtem Ziel verlängert deinen Streak. Verpasst du eine Woche, beginnt er von vorn. Große Aktivitäten können höchstens 1 Gymtag pro Woche ersetzen: 2 Spaziergänge mit je 10.000 Schritten, 1 lange Wanderung (15.000 Schritte oder 2 Std.), 2× Joggen ab 30 Min. oder 2× Sport wie Fußball ab 60 Min.</p>
   <div class="card"><h3>Design</h3><div class="two" style="margin:12px 0 0">${[['lime','Schwarz + Grün','#C8F135'],['pink','Schwarz + Rosa','#F7A8C4']].map(([k,l,c])=>`<button data-a="theme" data-k="${k}" style="flex-direction:column;gap:8px;padding:14px 8px;background:var(--deep);border:2px solid ${(S.theme||'lime')===k?c:'transparent'}" aria-pressed="${(S.theme||'lime')===k}"><span style="display:flex;gap:6px"><i style="width:22px;height:22px;border-radius:50%;background:#0A0A0B;border:1px solid #3A3B42"></i><i style="width:22px;height:22px;border-radius:50%;background:${c}"></i></span>${l}</button>`).join('')}</div></div>
   <div class="card"><h3>Ziele</h3>
   <div class="row sp" style="margin-top:12px"><span>Trainings pro Woche</span><div class="row"><button class="sm" data-a="goal" data-n="-1" aria-label="weniger">−</button><b style="min-width:40px;text-align:center">${S.goal}×</b><button class="sm" data-a="goal" data-n="1" aria-label="mehr">+</button></div></div>
@@ -594,7 +605,7 @@ function actModal(day){
   if(day)actDay=day;
   const f=spOf(actSp)[2],isT=actDay===dk(Date.now());
   modal(`<div class="row sp"><h2>Aktivität eintragen</h2><button class="sm ghost" data-a="close">Schließen</button></div>
-  <p class="mut small" style="margin:6px 0 12px">${isT?'Heute':esc(new Date(fromDk(actDay)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))} · zählt nicht fürs Wochenziel im Gym</p>
+  <p class="mut small" style="margin:6px 0 12px">${isT?'Heute':esc(new Date(fromDk(actDay)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))} </p><p class="small" style="margin:0 0 12px;color:var(--acc)">${actRule(actSp)} Höchstens 1 Gymtag pro Woche lässt sich so ersetzen.</p>
   <div class="chips" style="flex-wrap:wrap">${SPORTS.map(([k,l])=>`<button type="button" data-a="actsp" data-k="${k}" style="${k===actSp?'background:var(--acc);color:var(--on)':''}">${esc(l)}</button>`).join('')}</div>
   <form id="actadd" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px">
   ${f.includes('n')?`<label class="small mut" style="grid-column:1/-1">Was hast du gemacht?<input id="an" placeholder="z. B. Squash" required></label>`:''}
@@ -605,7 +616,7 @@ function actModal(day){
   <button class="pri" style="grid-column:1/-1;margin-top:4px">Speichern</button></form>`);
   const d=$('#ad');if(d)d.focus();
 }
-function actList(list,del){return `<ul class="list">${list.map(a=>`<li><span><b style="font-weight:600">${esc(actName(a))}</b><br><span class="mut small">${esc(actMeta(a))}</span></span>${del?`<button class="x" data-a="actdel" data-id="${a.id}" aria-label="Aktivität löschen">×</button>`:''}</li>`).join('')}</ul>`}
+function actList(list,del){return `<ul class="list">${list.map(a=>`<li><span><b style="font-weight:600">${esc(actName(a))}</b><br><span class="mut small">${esc(actMeta(a))}</span>${actHalves(a)?`<span class="small" style="color:var(--acc);font-weight:600"> · zählt ${actHalves(a)>=2?'1 Gymtag':'½ Gymtag'}</span>`:''}</span>${del?`<button class="x" data-a="actdel" data-id="${a.id}" aria-label="Aktivität löschen">×</button>`:''}</li>`).join('')}</ul>`}
 const actsOn=k=>(S.act||[]).filter(a=>dk(a.t)===k);
 
 /* ---------- Dialoge ---------- */
