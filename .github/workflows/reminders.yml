@@ -1,44 +1,82 @@
 name: Erinnerungen
 # Schickt Push-Benachrichtigungen an die Fitness-App.
-# Zeiten (deutsche Zeit): 7 Uhr Supplemente, 13 Uhr Training, 20 Uhr Supplemente.
+# Zeiten (deutsche Zeit): ab 7 Uhr Supplemente, ab 13 Uhr Training, ab 20 Uhr Supplemente.
 # Braucht das Repository-Secret VAPID_KEY. Geräte stehen in push/subs.json (oder in den Secrets PUSH_SUB/PUSH_SUB2).
-# Läuft stündlich (Minute 17, GitHub verzögert volle Stunden oft) und sendet nur zur passenden Stunde.
+# GitHub lässt geplante Läufe oft ausfallen. Darum läuft der Workflow alle 10 Minuten
+# und schickt jede Erinnerung im ersten Lauf ihres Zeitfensters, aber nur einmal am Tag
+# (gemerkt über einen Actions-Cache-Eintrag pro Tag und Art).
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
     inputs:
       kind:
         description: 'test, am, train oder pm'
         default: 'test'
-permissions: {}
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: reminders
+  cancel-in-progress: false
 jobs:
   push:
     runs-on: ubuntu-latest
     steps:
+      - name: Welche Erinnerung?
+        id: k
+        env:
+          KIND: ${{ github.event.inputs.kind }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          now = datetime.now(ZoneInfo('Europe/Berlin'))
+          kind = os.environ.get('KIND') or ''
+          manual = bool(kind)
+          if not kind:
+              h = now.hour
+              kind = 'am' if 7 <= h < 10 else 'train' if 13 <= h < 16 else 'pm' if 20 <= h < 23 else ''
+          print('Berlin:', now.isoformat(), '->', kind or 'nichts')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write(f'kind={kind}\n')
+              f.write(f"key=sent-{now:%Y-%m-%d}-{kind}\n")
+              f.write(f"manual={'1' if manual else ''}\n")
+          PY
+      - name: Heute schon geschickt?
+        id: seen
+        if: steps.k.outputs.kind != '' && steps.k.outputs.manual == ''
+        uses: actions/cache/restore@v4
+        with:
+          path: .sent
+          key: ${{ steps.k.outputs.key }}
+          lookup-only: true
+      - name: Prüfen
+        id: go
+        if: steps.k.outputs.kind != ''
+        run: |
+          if [ "${{ steps.seen.outputs.cache-hit }}" = "true" ]; then echo "Heute schon geschickt"; echo "send=" >> "$GITHUB_OUTPUT"; else echo "send=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.go.outputs.send == '1'
       - uses: actions/setup-python@v5
+        if: steps.go.outputs.send == '1'
         with:
           python-version: '3.12'
       - run: pip install -q pywebpush==2.0.3
+        if: steps.go.outputs.send == '1'
       - name: Senden
+        if: steps.go.outputs.send == '1'
         env:
           VAPID_KEY: ${{ secrets.VAPID_KEY }}
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
           PUSH_SUB2: ${{ secrets.PUSH_SUB2 }}
-          KIND: ${{ github.event.inputs.kind }}
+          KIND: ${{ steps.k.outputs.kind }}
         run: |
           python - <<'PY'
           import os, json, sys
-          from datetime import datetime
-          from zoneinfo import ZoneInfo
           from pywebpush import webpush, WebPushException
-          kind = os.environ.get('KIND') or ''
-          if not kind:
-              h = datetime.now(ZoneInfo('Europe/Berlin')).hour
-              kind = {7: 'am', 13: 'train', 20: 'pm'}.get(h, '')
-          if not kind:
-              print('Keine Erinnerung zu dieser Stunde'); sys.exit(0)
+          kind = os.environ['KIND']
           if not os.environ.get('VAPID_KEY'):
               print('Secret VAPID_KEY fehlt'); sys.exit(1)
           subs = []
@@ -62,3 +100,11 @@ jobs:
           if bad == len(subs):
               sys.exit(1)
           PY
+      - name: Merken
+        if: steps.go.outputs.send == '1' && steps.k.outputs.manual == ''
+        run: mkdir -p .sent && date > .sent/stamp
+      - uses: actions/cache/save@v4
+        if: steps.go.outputs.send == '1' && steps.k.outputs.manual == ''
+        with:
+          path: .sent
+          key: ${{ steps.k.outputs.key }}
