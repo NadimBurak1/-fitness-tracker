@@ -180,7 +180,8 @@ const LIB={
 'Waden':['Wadenheben stehend|calf raise','Wadenheben sitzend|calf raise seated','Wadenheben Beinpresse|calf raise leg press','Wadenheben Smith-Maschine|calf raise'],
 'Core':['Plank (Sek.)|unterarmstütz','Seitstütz (Sek.)|side plank','Crunches|bauch','Kabel-Crunches|cable crunch bauch','Bauchmaschine|ab crunch machine','Beinheben|leg raise bauch','Beinheben hängend|hanging leg raise bauch','Russian Twists|bauch','Ab Wheel|bauchroller','Woodchopper Kabel|holzhacker bauch','Dead Bug|bauch'],
 'Unterarme':['Unterarmcurls|wrist curl','Reverse Curls|curl obergriff','Farmer\'s Walk (Sek.)|farmers carry'],
-'Cardio':['Laufband Gehen|treadmill walk','Laufband Joggen|treadmill run laufen','Laufband Steigung (Incline Walk)|treadmill incline 12 3 30','Laufband Intervalle|treadmill hiit sprint','Treppensteiger (Stairmaster)|stairmaster treppe stufen','Stepper|stepper treppe','Crosstrainer|elliptical ellipsentrainer','Ergometer (Fahrrad)|bike fahrrad rad','Liegeergometer|recumbent bike fahrrad','Spinning / Indoor Cycling|spinning bike rad','Air Bike (Assault Bike)|assault bike airbike','Rudergerät|rower rowing ergo','SkiErg|ski erg','Seilspringen|jump rope springseil','Battle Ropes|seile','Schlitten schieben (Sled Push)|sled prowler','Burpees|hiit','Mountain Climbers|hiit','Jumping Jacks|hampelmann','Boxsack|boxen boxing','HIIT-Kurs|kurs intervall','Zumba / Aerobic-Kurs|kurs tanzen','Schwimmen (Bahnen)|swim pool']
+'Cardio':['Laufband Gehen|treadmill walk','Laufband Joggen|treadmill run laufen','Laufband Steigung (Incline Walk)|treadmill incline 12 3 30','Laufband Intervalle|treadmill hiit sprint','Treppensteiger (Stairmaster)|stairmaster treppe stufen','Stepper|stepper treppe','Crosstrainer|elliptical ellipsentrainer','Ergometer (Fahrrad)|bike fahrrad rad','Liegeergometer|recumbent bike fahrrad','Spinning / Indoor Cycling|spinning bike rad','Air Bike (Assault Bike)|assault bike airbike','Rudergerät|rower rowing ergo','SkiErg|ski erg','Seilspringen|jump rope springseil','Battle Ropes|seile','Schlitten schieben (Sled Push)|sled prowler','Burpees|hiit','Mountain Climbers|hiit','Jumping Jacks|hampelmann','Boxsack|boxen boxing','HIIT-Kurs|kurs intervall','Zumba / Aerobic-Kurs|kurs tanzen','Schwimmen (Bahnen)|swim pool'],
+'Dehnen':['Dehnen Ganzkörper|stretching mobility','Beine dehnen|stretching beinbeuger','Hüfte mobilisieren|hip mobility','Schultern mobilisieren|shoulder mobility','Rücken dehnen|stretching','Faszienrolle|foam roll blackroll','Yoga|yoga','Plank (Unterarmstütz)|plank planke'],
 };
 const DEF=Object.entries(LIB).flatMap(([g,l])=>l.map(x=>{const [n,a]=x.split('|');return [n,g,a||'']}));
 const RENAME={'Bankdrücken':'Bankdrücken Langhantel','Schrägbankdrücken':'Schrägbankdrücken Langhantel','Butterfly':'Butterfly Maschine','Kniebeugen':'Kniebeugen Langhantel','Beinpresse':'Beinpresse 45°','Ausfallschritte':'Ausfallschritte Kurzhantel','Beinstrecker':'Beinstrecker Maschine','Beinbeuger':'Beinbeuger liegend','Wadenheben':'Wadenheben stehend','Latziehen':'Latzug breit','Kabelrudern':'Kabelrudern sitzend (enger Griff)','Schulterdrücken':'Schulterdrücken Kurzhantel','Seitheben':'Seitheben Kurzhantel','Bizepscurls':'Bizepscurls Kurzhantel','Hammercurls':'Hammercurls Kurzhantel','Trizepsdrücken':'Trizepsdrücken Kabel (Seil)','Dips':'Dips Barren'};
@@ -238,7 +239,8 @@ const num=v=>+String(v??'').replace(',','.')||0;
 const dur=ms=>{const m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
 const vol=w=>w.items.reduce((a,it)=>a+it.sets.filter(s=>s.d).reduce((b,s)=>b+num(s.kg)*num(s.r),0),0);
 const e1rm=(kg,r)=>r>0&&kg>0?kg*(1+r/30):0;
-const isC=id=>{const e=S.ex.find(x=>x.id===id);return !!e&&e.g==='Cardio'};
+const isT=id=>{const e=S.ex.find(x=>x.id===id);return !!e&&(e.t==='m'||e.g==='Dehnen')};
+const isC=id=>{const e=S.ex.find(x=>x.id===id);return !!e&&(e.g==='Cardio'||e.t==='m'||e.g==='Dehnen')};
 const blankC=()=>({m:'',km:'',lv:'',d:false});
 const fmtSet=s=>s.m!=null?[s.m?esc(s.m)+' min':'',s.km?esc(String(s.km).replace('.',','))+' km':'',s.lv?'Stufe '+esc(s.lv):''].filter(Boolean).join(' · '):esc(s.kg)+'×'+esc(s.r);
 const lastSets=id=>{for(let i=S.w.length-1;i>=0;i--){const it=S.w[i].items.find(x=>x.ex===id);if(it){const d=it.sets.filter(s=>s.d);if(d.length)return d}}return null};
@@ -314,7 +316,7 @@ function vHome(){
     ${nd.items.length?`<div class="cs">${nd.items.slice(0,3).map(x=>`<span>${esc(exN(x.ex))}</span>`).join('')}${nd.items.length>3?`<span>+${nd.items.length-3}</span>`:''}</div>`:''}
     <span class="pl2" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="${ACC()}"><path d="M7 4.5v15l13-7.5z"/></svg></span></button>`
   :`<button class="go" data-a="nav" data-v="plan"><div class="k">Los geht's</div><div class="n">Plan anlegen</div><div class="m">Lege deine Trainingstage fest</div><span class="pl2" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="${ACC()}"><path d="M7 4.5v15l13-7.5z"/></svg></span></button>`}
-  <div class="two"><button data-a="start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Freies Training</button><button data-a="nav" data-v="plan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Zum Plan</button></div>
+  <div class="two"><button data-a="start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Training starten</button><button data-a="nav" data-v="plan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Zum Plan</button></div>
   ${S.plan.days.length>1?`<div class="mut small" style="font-weight:600;margin:4px 4px 8px">Andere Tage aus deinem Plan</div>${S.plan.days.filter(d=>d!==nd).map(d=>`<button class="pick" data-a="startday" data-id="${d.id}" style="background:var(--card);padding:14px 16px">${esc(d.name)}<small>${d.wd!=null?WD[d.wd]+' · ':''}${d.items.length} Übungen</small></button>`).join('')}`:''}
   <button class="card rank wide" data-a="nav" data-v="more" style="text-align:left;margin-top:6px;font-weight:400">${badge(r)}<div style="flex:1"><div class="row sp" style="flex-wrap:nowrap"><h2 style="font-size:22px">${r[1]}</h2>${nx?`<span class="mut small">${st.cur} / ${nx[0]} Wochen</span>`:''}</div>${nx?`<div class="meter" style="margin:10px 0 8px"><i style="width:${Math.min(100,(st.cur-r[0])/(nx[0]-r[0])*100)}%"></i></div><div class="mut small">Noch ${nx[0]-st.cur} ${nx[0]-st.cur===1?'Woche':'Wochen'} mit Ziel bis ${nx[1]}</div>`:'<div class="mut small">Höchster Rang erreicht</div>'}</div></button>
   <div class="stats"><div class="stat"><b>${S.w.length}</b><span>Trainings</span></div><div class="stat" data-a="nav" data-v="food" style="cursor:pointer"><b>${fmtN(k)}</b><span>kcal heute</span></div><div class="stat" data-a="bwtab" style="cursor:pointer"><b>${bw?esc(String(bw.kg).replace('.',',')):'–'}</b><span>kg Gewicht</span></div></div>
@@ -331,7 +333,11 @@ function vWork(){
   ${c.items.length?'':'<div class="empty">Noch keine Übung. Füge unten die erste hinzu.</div>'}
   ${c.items.map((it,i)=>{const prev=lastSets(it.ex);return `<div class="card">
     <div class="row sp" style="flex-wrap:nowrap;align-items:flex-start"><div><div class="small" style="color:var(--acc);font-weight:600">Übung ${i+1} von ${c.items.length}</div><h3 style="font-size:22px;margin-top:2px">${esc(exN(it.ex))}</h3>${it.tgt?`<div class="mut small">Ziel: ${esc(it.tgt)}</div>`:''}</div><button class="x" data-a="rmex" data-i="${i}" aria-label="Übung entfernen">×</button></div>
-    ${it.c?`<div class="sets" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 48px"><span class="h" style="text-align:center">Minuten</span><span class="h" style="text-align:center">km</span><span class="h" style="text-align:center">Stufe</span><span></span>
+    ${it.c&&isT(it.ex)?`<div class="sets" style="grid-template-columns:minmax(0,1fr) 48px"><span class="h" style="text-align:center">Minuten</span><span></span>
+      ${it.sets.map((s,j)=>`<input inputmode="decimal" data-f="m" data-i="${i}" data-j="${j}" value="${esc(s.m)}" placeholder="${prev&&prev[j]&&prev[j].m?esc(prev[j].m):'–'}" aria-label="Minuten">
+      <button class="chk ${s.d?'done':''}" data-a="done" data-i="${i}" data-j="${j}" aria-label="Erledigt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`).join('')}</div>
+    ${prev?`<div class="prev" style="margin-top:6px">Letztes Mal: ${prev.map(fmtSet).join(', ')}</div>`:''}
+    <div class="row" style="margin-top:10px"><button class="sm" data-a="addset" data-i="${i}" style="background:none;border:1px dashed #3A3B42">+ Runde</button>${it.sets.length>1?`<button class="sm ghost" data-a="rmset" data-i="${i}">− Runde</button>`:''}</div>`:it.c?`<div class="sets" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 48px"><span class="h" style="text-align:center">Minuten</span><span class="h" style="text-align:center">km</span><span class="h" style="text-align:center">Stufe</span><span></span>
       ${it.sets.map((s,j)=>`<input inputmode="numeric" data-f="m" data-i="${i}" data-j="${j}" value="${esc(s.m)}" placeholder="${prev&&prev[0]&&prev[0].m?esc(prev[0].m):'–'}" aria-label="Minuten">
       <input inputmode="decimal" data-f="km" data-i="${i}" data-j="${j}" value="${esc(s.km)}" placeholder="${prev&&prev[0]&&prev[0].km?esc(prev[0].km):'–'}" aria-label="Strecke in km">
       <input data-f="lv" data-i="${i}" data-j="${j}" value="${esc(s.lv)}" placeholder="${prev&&prev[0]&&prev[0].lv?esc(prev[0].lv):'–'}" aria-label="Stufe oder Steigung">
@@ -669,11 +675,11 @@ function vMore(){
   <div class="card"><h3>KI-Foto-Erkennung</h3><p class="mut small">${S.aiKey?'Eingerichtet'+(S.aiModel?' (Modell '+esc(S.aiModel)+')':'')+'. Fotografiere dein Essen unter „Ernährung“.':'Noch nicht eingerichtet. Du brauchst einen kostenlosen Schlüssel von Google.'}</p><button class="sm" data-a="keyhelp">${S.aiKey?'Schlüssel ändern':'Einrichten'}</button></div>
   <div class="card row sp"><div><h3>Intro-Video</h3><span class="mut small">Beim Öffnen der App abspielen</span></div><button class="sm ${S.intro===false?'':'pri'}" data-a="intro">${S.intro===false?'Aus':'An'}</button></div>
   <div class="card"><h3>Pausenzeit</h3><div class="row" style="margin-top:10px">${[60,90,120,180].map(s=>`<button class="sm ${S.rest===s?'pri':''}" data-a="rest" data-s="${s}">${s} s</button>`).join('')}</div></div>
-  <div class="card"><h3>Eigene Übung</h3><form id="newex" class="row" style="margin-top:10px"><input id="exn" placeholder="Name, z. B. Cable Crossover" aria-label="Name der Übung" style="flex:2 1 160px" required><select id="exg" style="flex:1 1 110px" aria-label="Muskelgruppe">${groups.map(g=>`<option>${esc(g)}</option>`).join('')}${groups.includes('Eigene')?'':'<option>Eigene</option>'}</select><button class="pri">Hinzufügen</button></form></div>
+  <div class="card"><h3>Eigene Übung</h3><form id="newex" class="row" style="margin-top:10px"><input id="exn" placeholder="Name, z. B. Cable Crossover" aria-label="Name der Übung" style="flex:2 1 160px" required><select id="ext" style="flex:1 1 130px" aria-label="Art der Übung"><option value="r">Wiederholungen</option><option value="m">Minuten</option></select><select id="exg" style="flex:1 1 110px" aria-label="Muskelgruppe">${groups.map(g=>`<option>${esc(g)}</option>`).join('')}${groups.includes('Eigene')?'':'<option>Eigene</option>'}</select><button class="pri">Hinzufügen</button></form></div>
   <details class="card"><summary><div class="row sp"><h3>Alle Übungen</h3><span class="tag">${S.ex.length}</span></div></summary>${groups.map(g=>`<div class="mut small" style="margin-top:12px">${esc(g)}</div><ul class="list">${S.ex.filter(e=>e.g===g).map(e=>`<li><span>${esc(e.n)}</span>${e.c?`<button class="sm ghost del" data-a="delex" data-id="${e.id}">Löschen</button>`:''}</li>`).join('')}</ul>`).join('')}</details>
   <div class="card"><h3>Datensicherung</h3><p class="mut small">Deine Daten liegen nur auf diesem Gerät. Kopiere ab und zu eine Sicherung, z. B. in die Notizen-App.</p>
   <div class="row"><button class="sm" data-a="export">Sicherung kopieren</button><button class="sm ghost" data-a="import">Sicherung einfügen</button></div><div id="bk"></div></div>
-  <p class="mut small" style="text-align:center">App-Version 16.12. · Barcode + Abschluss</p>`;
+  <p class="mut small" style="text-align:center">App-Version 16.12. · Minuten-Übungen</p>`;
 }
 
 /* ---------- Andere Aktivitäten ---------- */
@@ -712,7 +718,7 @@ function picker(q=''){
   if(!nq){const groups=[...new Set(S.ex.map(e=>e.g))];return groups.map(g=>`<details class="card" style="padding:12px 14px;margin-bottom:8px;background:var(--deep)"><summary class="row sp"><b>${esc(g)}</b><span class="tag">${S.ex.filter(e=>e.g===g).length}</span></summary><div style="margin-top:10px">${S.ex.filter(e=>e.g===g).map(e=>`<button class="pick" data-a="addex" data-id="${e.id}" style="background:var(--card)">${esc(e.n)}</button>`).join('')}</div></details>`).join('')}
   const hits=S.ex.map(e=>[e,score(e,nq)]).filter(x=>x[1]>=0).sort((a,b)=>b[1]-a[1]).slice(0,60);
   const exact=S.ex.some(e=>norm(e.n)===nq);
-  return hits.map(([e])=>`<button class="pick" data-a="addex" data-id="${e.id}">${esc(e.n)}<small>${esc(e.g)}</small></button>`).join('')+(exact?'':`<button class="pick" data-a="newexq" style="border:1px dashed var(--line);background:none">+ „${esc(q.trim())}“ als eigene Übung anlegen</button>`);
+  return hits.map(([e])=>`<button class="pick" data-a="addex" data-id="${e.id}">${esc(e.n)}<small>${esc(e.g)}</small></button>`).join('')+(exact?'':`<button class="pick" data-a="newexq" style="border:1px dashed var(--line);background:none">+ „${esc(q.trim())}“ anlegen (Sätze × Wdh.)</button><button class="pick" data-a="newexq" data-t="m" style="border:1px dashed var(--line);background:none">+ „${esc(q.trim())}“ anlegen (Minuten)</button>`);
 }
 function openPicker(forDay){modal(`<div class="row sp"><h2>Übung wählen</h2><button class="sm ghost" data-a="close">Schließen</button></div><input id="q" type="search" placeholder="Tippen zum Suchen, z. B. lat, beinbeuger, schräg" aria-label="Übung suchen" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin:12px 0;position:sticky;top:-18px;z-index:1"><div id="pl">${picker()}</div>`);pickFor=forDay||null;const q=$('#q');if(q)q.focus()}
 
@@ -730,7 +736,7 @@ document.addEventListener('click',e=>{
     repeat:()=>guard(()=>startW(S.w.find(x=>x.id===id))),
     pick:()=>openPicker(),
     addex:()=>addEx(id),
-    addset:()=>{const it=S.cur.items[i],l=it.sets[it.sets.length-1]||{};it.sets.push({kg:l.kg||'',r:l.r||'',d:false});save();render()},
+    addset:()=>{const it=S.cur.items[i],l=it.sets[it.sets.length-1]||{};it.sets.push(it.c?Object.assign(blankC(),{m:l.m||''}):{kg:l.kg||'',r:l.r||'',d:false});save();render()},
     rmset:()=>{S.cur.items[i].sets.pop();save();render()},
     rmex:()=>{S.cur.items.splice(i,1);save();render()},
     done:()=>{const s=S.cur.items[i].sets[j];if(!s.d){document.querySelectorAll(`input[data-i="${i}"][data-j="${j}"]`).forEach(x=>{if(!s[x.dataset.f]&&x.placeholder&&x.placeholder!=='0'&&x.placeholder!=='–')s[x.dataset.f]=x.placeholder})}s.d=!s.d;save();render();if(s.d&&s.m==null)startRest()},
@@ -770,7 +776,7 @@ document.addEventListener('click',e=>{
     cfood:()=>{foodDay=calDay>dk(Date.now())?dk(Date.now()):calDay;go('food')},
     intro:()=>{S.intro=S.intro===false;save();render()},
     keyhelp:()=>keyHelp(),
-    newexq:()=>{const n=$('#q').value.trim();if(!n)return;const e={id:'c'+uid(),n,g:'Eigene',c:1};S.ex.push(e);addEx(e.id)},
+    newexq:()=>{const n=$('#q').value.trim();if(!n)return;const e={id:'c'+uid(),n,g:'Eigene',c:1};if(b.dataset.t==='m')e.t='m';S.ex.push(e);addEx(e.id)},
     savekey:()=>{S.aiKey=$('#aikey').value.trim();S.aiModel='';save();const f=keyAfter;keyAfter=null;closeM();if(f&&S.aiKey)f();else render()},
     aitog:()=>{aiItems[i].on=!aiItems[i].on;aiResult()},
     aiadd:()=>{const l=(S.food[foodDay]=S.food[foodDay]||[]);aiItems.filter(x=>x.on&&num(x.k)).forEach(x=>l.push({id:uid(),n:x.n+(x.g?' ('+x.g+' g)':''),k:num(x.k),p:num(x.p)||'',t:Date.now(),ai:1}));save();closeM();render()},
@@ -800,7 +806,7 @@ document.addEventListener('change',e=>{if(e.target.id==='pex'){progEx=e.target.v
 document.addEventListener('submit',e=>{
   e.preventDefault();const id=e.target.id;
   if(id==='bcman'){lookup($('#bcin').value);return}
-  if(id==='newex'){const n=$('#exn').value.trim();if(!n)return;S.ex.push({id:'c'+uid(),n,g:$('#exg').value,c:1});save();render()}
+  if(id==='newex'){const n=$('#exn').value.trim();if(!n)return;const e={id:'c'+uid(),n,g:$('#exg').value,c:1};if($('#ext').value==='m')e.t='m';S.ex.push(e);save();render()}
   if(id==='fadd'){const n=$('#fn').value.trim(),k=num($('#fk').value);if(!n||!k)return;addFood(n,k,num($('#fp').value)||'')}
   if(id==='actadd'){const v=x=>{const el=$(x);return el?num(el.value):0};const min=v('#ad');if(!min)return;const a={id:uid(),sp:actSp,t:fromDk(actDay)+(actDay===dk(Date.now())?Date.now()-fromDk(actDay):12*3600e3),min};
     if(v('#as'))a.steps=Math.round(v('#as'));if(v('#ak'))a.km=v('#ak');if(v('#am'))a.m=Math.round(v('#am'));if($('#an'))a.n=$('#an').value.trim();
